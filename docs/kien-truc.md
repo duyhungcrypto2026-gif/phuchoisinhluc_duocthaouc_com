@@ -1,0 +1,42 @@
+# Kiến trúc
+
+Đây là một module monolith: một ứng dụng, một lần triển khai, bên trong chia thành các module độc lập.
+
+```
+shared/                 Kiểu dữ liệu và luật kiểm tra dùng chung cho giao diện và API
+server/
+  kernel/               Cổng cơ sở dữ liệu, lỗi, xử lý chữ
+  modules/
+    catalog/            Danh mục, nhãn, sản phẩm
+    orders/             Đặt hàng và xử lý đơn
+  http/                 Đăng nhập quản trị, SEO, chuyển hướng link cũ
+  platform/             Cloudflare (D1) và Node (SQLite)
+  app.ts                Ghép các module thành ứng dụng
+src/
+  app/                  Khung trang và đường dẫn
+  features/             Mỗi tính năng một thư mục
+  shared/               Gọi API, thành phần giao diện dùng chung
+migrations/             Cấu trúc bảng và dữ liệu, chạy theo thứ tự tên tệp
+```
+
+## Các lớp trong một module
+
+- `domain`: luật nghiệp vụ thuần, ví dụ tính tổng tiền và các bước chuyển trạng thái đơn.
+- `application`: các việc module làm được, và cổng (interface) tới bên ngoài.
+- `infrastructure`: hiện thực cổng bằng SQL.
+- `http`: đường dẫn API.
+- `index.ts`: cửa duy nhất để nơi khác dùng module.
+
+Lớp trong không import lớp ngoài. Module này không import tệp bên trong module kia. `tests/architecture.test.ts` kiểm tra các luật này.
+
+Module `orders` cần giá sản phẩm nên tự khai báo cổng `ProductPrices`; `app.ts` nối cổng đó với `catalog`.
+
+## Thêm một module
+
+1. Tạo `server/modules/<tên>/` với các lớp cần dùng và `index.ts`.
+2. Thêm bảng bằng một tệp mới trong `migrations/`. Không sửa migration đã chạy.
+3. Khai báo kiểu dữ liệu trong `shared/contracts.ts`.
+4. Nối module vào `server/app.ts`.
+5. Thêm giao diện trong `src/features/<tên>/` và đường dẫn trong `src/app/router.tsx`. Nếu là trang mới, thêm tiêu đề trong `server/http/seo.ts`, nếu không trang sẽ trả về mã 404.
+
+Đổi sang cơ sở dữ liệu khác: viết một hiện thực mới của `Database` trong `server/platform/`.

@@ -1,0 +1,11 @@
+# Hướng dẫn cho AI sửa mã
+
+- Đọc `docs/kien-truc.md` trước khi thêm tính năng. Giữ đúng ranh giới module và lớp.
+- `server/` ngoài `platform/node` phải chạy được trên Cloudflare Workers: không dùng `fs`, `path`, `process` hay gói chỉ dành cho Node.
+- `server.ts` phải nghe cổng 3000 cho Google AI Studio. Giữ nguyên các lệnh `dev`, `build`, `start`.
+- Không sửa migration đã có. Tạo tệp mới với số tiếp theo. SQL phải chạy được trên cả D1 và SQLite.
+- Máy chủ luôn tự tính giá và tổng tiền. Không tin giá gửi từ trình duyệt.
+- Không ghi mật khẩu, token hay thông tin khách hàng vào mã hoặc log.
+- Giao diện viết cho màn hình 360px trước. Vùng chạm cao ít nhất 44px, chữ trong ô nhập ít nhất 16px.
+- Chữ trên giao diện bằng tiếng Việt. Không thêm lời hứa chữa bệnh.
+- Chạy `npm run check` trước khi kết thúc.

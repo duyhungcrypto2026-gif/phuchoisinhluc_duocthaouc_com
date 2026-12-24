@@ -1,0 +1,94 @@
+import { Hono, type MiddlewareHandler } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { secureHeaders } from "hono/secure-headers";
+import type { ApiError } from "../shared/contracts";
+import { adminAuth } from "./http/admin-auth";
+import { legacyRedirects } from "./http/legacy-redirects";
+import { renderHead, renderSitemap, resolveMeta } from "./http/seo";
+import type { Database } from "./kernel/database";
+import { AppError, type ErrorCode } from "./kernel/errors";
+import { createCatalogModule } from "./modules/catalog";
+import { createOrdersModule } from "./modules/orders";
+
+export type Platform = {
+  db: Database;
+  adminToken?: string;
+  loadTemplate(url: URL): Promise<string>;
+  allowOrder?(clientKey: string): Promise<boolean>;
+  clientKey(request: Request): string;
+  strictSecurity: boolean;
+};
+
+const STATUS: Record<ErrorCode, 400 | 401 | 404 | 409 | 429 | 503> = {
+  invalid: 400,
+  unauthorized: 401,
+  not_found: 404,
+  conflict: 409,
+  price_changed: 409,
+  rate_limited: 429,
+  unavailable: 503,
+};
+
+export function createApp(platform: Platform) {
+  const limitOrders: MiddlewareHandler = async (c, next) => {
+    const allowed = (await platform.allowOrder?.(platform.clientKey(c.req.raw))) ?? true;
+    if (!allowed) throw new AppError("rate_limited", "Bạn gửi quá nhiều yêu cầu. Hãy thử lại sau một phút.");
+    await next();
+  };
+
+  const catalog = createCatalogModule(platform.db);
+  const orders = createOrdersModule(platform.db, catalog.service, limitOrders);
+
+  const admin = new Hono().use(adminAuth(platform.adminToken)).route("/", catalog.adminRoutes).route("/", orders.adminRoutes);
+  const api = new Hono()
+    .use(bodyLimit({ maxSize: 64 * 1024, onError: () => { throw new AppError("invalid", "Dữ liệu gửi lên quá lớn."); } }))
+    .get("/health", async (c) => {
+      await platform.db.all("SELECT 1");
+      return c.json({ status: "ok" });
+    })
+    .route("/", catalog.routes)
+    .route("/", orders.routes)
+    .route("/admin", admin)
+    .all("*", () => {
+      throw new AppError("not_found", "Không có địa chỉ API này.");
+    });
+
+  const app = new Hono();
+  if (platform.strictSecurity) {
+    app.use(
+      secureHeaders({
+        contentSecurityPolicy: {
+          defaultSrc: ["'self'"],
+          imgSrc: ["'self'", "data:"],
+          styleSrc: ["'self'", "'unsafe-inline'"],
+          frameSrc: ["https://www.youtube-nocookie.com"],
+          objectSrc: ["'none'"],
+          baseUri: ["'self'"],
+          formAction: ["'self'"],
+          frameAncestors: ["'self'"],
+        },
+        referrerPolicy: "strict-origin-when-cross-origin",
+      }),
+    );
+  }
+
+  app.route("/api", api);
+  app.get("/robots.txt", (c) => c.text(`User-agent: *\nDisallow: /api/\nDisallow: /quan-tri\nSitemap: ${new URL(c.req.url).origin}/sitemap.xml\n`));
+  app.get("/sitemap.xml", async (c) => c.body(await renderSitemap(new URL(c.req.url).origin, catalog.service), 200, { "Content-Type": "application/xml; charset=utf-8" }));
+  app.use(legacyRedirects);
+  app.get("*", async (c) => {
+    const url = new URL(c.req.url);
+    const [template, meta] = await Promise.all([platform.loadTemplate(url), resolveMeta(url, catalog.service)]);
+    return c.html(renderHead(template, meta, url), meta.status, { "Cache-Control": "no-cache" });
+  });
+
+  app.onError((error, c) => {
+    if (error instanceof AppError) {
+      const body: ApiError = { error: { code: error.code, message: error.message, ...(error.fields ? { fields: error.fields } : {}) } };
+      return c.json(body, STATUS[error.code]);
+    }
+    console.error(error);
+    return c.json<ApiError>({ error: { code: "internal", message: "Máy chủ đang gặp sự cố. Hãy thử lại sau." } }, 500);
+  });
+  return app;
+}

@@ -1,0 +1,1 @@
+{ "compilerOptions": { "strict": true, "noEmit": true, "skipLibCheck": true, "module": "esnext", "moduleResolution": "bundler", "target": "es2023", "noUncheckedIndexedAccess": true, "verbatimModuleSyntax": true, "jsx": "react-jsx", "lib": ["es2023", "dom", "dom.iterable"], "types": ["vite/client"] }, "include": ["src", "shared"] }
