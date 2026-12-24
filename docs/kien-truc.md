@@ -9,6 +9,7 @@ server/
   modules/
     catalog/            Danh mục, nhãn, sản phẩm
     orders/             Đặt hàng và xử lý đơn
+    stores/             Danh sách nơi bán
     articles/           Bài viết (nội dung nằm trong mã) và link bài cũ
   http/                 Đăng nhập quản trị, SEO, chuyển hướng link cũ
   platform/             Cloudflare (D1) và Node (SQLite)
@@ -31,6 +32,14 @@ migrations/             Cấu trúc bảng và dữ liệu, chạy theo thứ t�
 Lớp trong không import lớp ngoài. Module này không import tệp bên trong module kia. `tests/architecture.test.ts` kiểm tra các luật này.
 
 Module `orders` cần giá sản phẩm nên tự khai báo cổng `ProductPrices`; `app.ts` nối cổng đó với `catalog`.
+
+## Chế độ giới thiệu và chế độ bán hàng
+
+`SHOP_ENABLED` trong `shared/site.ts` quyết định chế độ. Khi là `false`, máy chủ bỏ giá khỏi mọi dữ liệu gửi cho khách, không nhận đơn, và chuyển các trang mua hàng về `/lien-he`. Giao diện ẩn các nút tương ứng. Quản trị vẫn đọc được đơn cũ. `tests/introduction.test.ts` kiểm tra các luật này.
+
+## Dữ liệu nhúng sẵn
+
+`server/http/initial-data.ts` nhúng dữ liệu của trang vào HTML theo khoá trong `shared/queries.ts`, để giao diện hiện ngay mà không gọi API. Trang mới muốn nhanh như vậy thì thêm một dòng ở đó và dùng chung khoá.
 
 ## Thêm một module
 

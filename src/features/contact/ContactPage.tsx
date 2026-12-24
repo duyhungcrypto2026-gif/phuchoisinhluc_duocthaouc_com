@@ -1,16 +1,24 @@
 import { site } from "../../../shared/site";
 import { button } from "../../shared/ui/button";
+import { PageHeader } from "../../shared/ui/PageHeader";
+import { SellerInfo } from "../../shared/ui/SellerInfo";
 import { usePageTitle } from "../../shared/usePageTitle";
+import { StoreList } from "../stores/StoreList";
 
 export function ContactPage() {
-  usePageTitle("Liên hệ");
+  usePageTitle("Liên hệ và nơi bán");
   return (
-    <div className="container-page pt-6 md:pt-10">
-      <div className="max-w-xl">
-        <h1 className="text-3xl md:text-4xl">Liên hệ</h1>
-        <p className="mt-4 text-lg">Hotline bán hàng tại Việt Nam, dùng cả Zalo:</p>
-        <p className="mt-1 font-heading text-4xl tabular-nums">{site.phone.label}</p>
-        <div className="mt-6 flex flex-wrap gap-3">
+    <>
+      <PageHeader title="Liên hệ và nơi bán" lead="Chọn khu vực để tìm cửa hàng gần bạn." />
+      <div className="container-page grid gap-12 pt-8 md:grid-cols-[1.6fr_1fr]">
+      <div>
+        <StoreList />
+      </div>
+      <section className="self-start rounded-lg border border-line bg-cream p-5">
+        <h2 className="text-2xl">Hỏi về sản phẩm</h2>
+        <p className="mt-3">Hotline tại Việt Nam, dùng cả Zalo:</p>
+        <p className="mt-1 font-heading text-3xl tabular-nums">{site.phone.label}</p>
+        <div className="mt-5 flex flex-wrap gap-3">
           <a href={site.phone.href} className={button.primary}>
             Gọi ngay
           </a>
@@ -18,20 +26,9 @@ export function ContactPage() {
             Nhắn Zalo
           </a>
         </div>
-        <ul className="mt-8 border-t border-line">
-          {[
-            { label: "Gian hàng Shopee", href: site.shopee },
-            { label: "Facebook", href: site.facebook },
-            { label: "YouTube", href: site.youtube },
-          ].map((link) => (
-            <li key={link.href} className="border-b border-line">
-              <a href={link.href} className="flex min-h-14 items-center text-lg text-forest underline underline-offset-4">
-                {link.label}
-              </a>
-            </li>
-          ))}
-        </ul>
+        <SellerInfo className="mt-6" />
+      </section>
       </div>
-    </div>
+    </>
   );
 }

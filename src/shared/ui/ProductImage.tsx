@@ -1,4 +1,4 @@
-import { smallImage } from "../format";
+import { srcSet } from "../../../shared/images";
 
 type Props = { src: string | undefined; alt: string; sizes: string; className?: string; eager?: boolean };
 
@@ -7,12 +7,13 @@ export function ProductImage({ src, alt, sizes, className = "", eager }: Props) 
   return (
     <img
       src={src}
-      srcSet={`${smallImage(src)} 400w, ${src} 800w`}
+      srcSet={srcSet(src)}
       sizes={sizes}
       alt={alt}
       width={800}
       height={800}
       loading={eager ? "eager" : "lazy"}
+      fetchPriority={eager ? "high" : undefined}
       decoding="async"
       className={`aspect-square w-full object-cover ${className}`}
     />

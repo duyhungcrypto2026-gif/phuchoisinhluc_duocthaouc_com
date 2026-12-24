@@ -4,7 +4,7 @@ import path from "node:path";
 import sharp from "sharp";
 import { z } from "zod";
 import { RENAMED_PRODUCTS } from "../server/http/legacy-redirects";
-import { foldText } from "../server/kernel/text";
+import { foldText } from "../shared/text";
 
 const SOURCE = process.argv[2] ?? "https://phuchoisinhluc.vn";
 const IMAGE_WIDTHS = { large: 800, small: 400 };

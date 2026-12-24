@@ -1,6 +1,6 @@
 # Phục Hồi Sinh Lực
 
-Cửa hàng phuchoisinhluc.vn bản mới: trang bán hàng ưu tiên điện thoại, đặt hàng, và trang quản trị tại `/quan-tri`.
+Bản mới của phuchoisinhluc.vn: trang chia sẻ kiến thức và giới thiệu sản phẩm, ưu tiên điện thoại. Trang không hiện giá và không bán trực tiếp; nút Liên hệ mở danh sách nơi bán. Trang quản trị ở `/quan-tri`.
 
 React + Vite (giao diện), Hono (API), D1/SQLite (dữ liệu), Cloudflare Workers (triển khai). Cùng một mã backend chạy được ở hai nơi:
 
@@ -28,7 +28,7 @@ Mở http://localhost:3000. Dữ liệu và 44 sản phẩm được tạo tự 
 2. Thêm `ADMIN_TOKEN` trong phần Secrets.
 3. Sửa bằng prompt, rồi đồng bộ lại GitHub ở tab GitHub trong Settings.
 
-Dữ liệu trong AI Studio chỉ để thử và có thể mất khi môi trường khởi động lại. Đơn hàng thật nằm ở D1 của Cloudflare. Không dùng nút deploy sang Cloud Run cho cửa hàng thật, vì dữ liệu SQLite ở đó không được giữ lại.
+Dữ liệu trong AI Studio chỉ để thử và có thể mất khi môi trường khởi động lại. Dữ liệu thật nằm ở D1 của Cloudflare. Không dùng nút deploy sang Cloud Run cho trang thật, vì dữ liệu SQLite ở đó không được giữ lại.
 
 ## Triển khai lên Cloudflare
 
@@ -47,10 +47,13 @@ Thử bản Cloudflare ngay trên máy: chép `.dev.vars.example` thành `.dev.v
 
 ## Sửa ở đâu
 
+- Nơi bán: tab **Nơi bán** trong `/quan-tri`. Danh sách ban đầu nằm trong `migrations/0006_stores.sql`, lấy từ trang liên hệ cũ
+- Video: `shared/videos.ts`, ảnh bìa trong `public/images/videos/`
+- Bật lại bán hàng trực tiếp (giá, giỏ hàng, đặt hàng, tra cứu đơn): đổi `SHOP_ENABLED` thành `true` trong `shared/site.ts`. Trước khi bật, điền `seller` và `policies` trong cùng tệp
 - Hotline, link, tiêu đề, ảnh đầu trang chủ: `shared/site.ts`
 - Bài viết: `server/modules/articles/infrastructure/content/`, mỗi bài một tệp. Bài mới cần thêm vào `index.ts` cùng thư mục
 - Màu và phông chữ: phần `@theme` trong `src/index.css`
-- Giá, ẩn/hiện, sản phẩm nổi bật (xếp lên đầu): trang `/quan-tri`
+- Ẩn/hiện và sản phẩm nổi bật (xếp lên đầu): trang `/quan-tri`
 - Danh mục và sản phẩm mới: thêm tệp SQL mới trong `migrations/`
 - Lấy sản phẩm từ trang WordPress cũ: `npm run import:products` tạo một migration mới. Sản phẩm đã có chỉ được cập nhật giá theo trang cũ, ghi đè giá đã sửa trong trang quản trị. Sản phẩm mới được nhập ở trạng thái ẩn; hãy viết lại mô tả theo `AGENTS.md` rồi mới bật bán.
 

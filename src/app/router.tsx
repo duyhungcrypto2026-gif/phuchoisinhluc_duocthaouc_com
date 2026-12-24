@@ -1,12 +1,8 @@
-import { createBrowserRouter, Link } from "react-router";
-import { ArticleListPage } from "../features/articles/ArticleListPage";
-import { ArticlePage } from "../features/articles/ArticlePage";
+import { createBrowserRouter, Link, type RouteObject } from "react-router";
+import { SHOP_ENABLED } from "../../shared/site";
 import { CartPage } from "../features/cart/CartPage";
 import { ProductListPage } from "../features/catalog/ProductListPage";
 import { ProductPage } from "../features/catalog/ProductPage";
-import { CheckoutPage } from "../features/checkout/CheckoutPage";
-import { OrderPlacedPage } from "../features/checkout/OrderPlacedPage";
-import { ContactPage } from "../features/contact/ContactPage";
 import { HomePage } from "../features/home/HomePage";
 import { button } from "../shared/ui/button";
 import { Loading, Notice } from "../shared/ui/Status";
@@ -34,6 +30,14 @@ function Crash() {
   );
 }
 
+const shopRoutes: RouteObject[] = [
+  { path: "/gio-hang", Component: CartPage },
+  { path: "/dat-hang", lazy: async () => ({ Component: (await import("../features/checkout/CheckoutPage")).CheckoutPage }) },
+  { path: "/dat-hang/hoan-tat", lazy: async () => ({ Component: (await import("../features/checkout/OrderPlacedPage")).OrderPlacedPage }) },
+  { path: "/tra-cuu-don", lazy: async () => ({ Component: (await import("../features/orders/TrackOrderPage")).TrackOrderPage }) },
+  { path: "/huong-dan-mua-hang", lazy: async () => ({ Component: (await import("../features/support/SupportPage")).SupportPage }) },
+];
+
 export const router = createBrowserRouter([
   {
     Component: Layout,
@@ -43,12 +47,12 @@ export const router = createBrowserRouter([
       { path: "/", Component: HomePage },
       { path: "/san-pham", Component: ProductListPage },
       { path: "/san-pham/:slug", Component: ProductPage },
-      { path: "/bai-viet", Component: ArticleListPage },
-      { path: "/bai-viet/:slug", Component: ArticlePage },
-      { path: "/gio-hang", Component: CartPage },
-      { path: "/dat-hang", Component: CheckoutPage },
-      { path: "/dat-hang/hoan-tat", Component: OrderPlacedPage },
-      { path: "/lien-he", Component: ContactPage },
+      { path: "/bai-viet", lazy: async () => ({ Component: (await import("../features/articles/ArticleListPage")).ArticleListPage }) },
+      { path: "/bai-viet/:slug", lazy: async () => ({ Component: (await import("../features/articles/ArticlePage")).ArticlePage }) },
+      { path: "/video", lazy: async () => ({ Component: (await import("../features/videos/VideoPage")).VideoPage }) },
+      { path: "/tim-kiem", lazy: async () => ({ Component: (await import("../features/search/SearchPage")).SearchPage }) },
+      { path: "/lien-he", lazy: async () => ({ Component: (await import("../features/contact/ContactPage")).ContactPage }) },
+      ...(SHOP_ENABLED ? shopRoutes : []),
       { path: "/quan-tri", lazy: async () => ({ Component: (await import("../features/admin/AdminPage")).AdminPage }) },
       { path: "*", Component: NotFound },
     ],

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import type { Product, ProductPatch } from "../../../shared/contracts";
+import type { ProductPatch, ProductSummary } from "../../../shared/contracts";
+import { SHOP_ENABLED } from "../../../shared/site";
 import type { adminApi } from "../../shared/api";
 import { button } from "../../shared/ui/button";
 import { ProductImage } from "../../shared/ui/ProductImage";
@@ -41,7 +42,7 @@ export function ProductsPanel({ api }: { api: ReturnType<typeof adminApi> }) {
   );
 }
 
-function ProductRow({ product, api }: { product: Product; api: ReturnType<typeof adminApi> }) {
+function ProductRow({ product, api }: { product: ProductSummary; api: ReturnType<typeof adminApi> }) {
   const queryClient = useQueryClient();
   const update = useMutation({
     mutationFn: (patch: ProductPatch) => api.updateProduct(product.slug, patch),
@@ -53,21 +54,23 @@ function ProductRow({ product, api }: { product: Product; api: ReturnType<typeof
     if (value) update.mutate({ price: Number(value) });
   };
   return (
-    <li className="grid gap-3 py-4 md:grid-cols-[1fr_auto_auto] md:items-center md:gap-6">
+    <li className="grid gap-3 py-4 md:grid-flow-col md:grid-cols-[1fr] md:auto-cols-auto md:items-center md:gap-6">
       <div className="flex items-center gap-3">
         <div className="w-14 shrink-0">
           <ProductImage src={product.images[0]} alt="" sizes="3.5rem" className="rounded-md" />
         </div>
         <span>{product.name}</span>
       </div>
-      <form onSubmit={savePrice} className="flex gap-2">
-        <input name="price" type="number" inputMode="numeric" required min={0} max={1_000_000_000} step={1} defaultValue={product.price} aria-label={`Giá ${product.name} (đồng)`} className="h-12 w-36 rounded-md border border-line px-3 tabular-nums" />
-        <button type="submit" disabled={update.isPending} className={button.outline}>
-          Lưu giá
-        </button>
-      </form>
+      {SHOP_ENABLED && (
+        <form onSubmit={savePrice} className="flex gap-2">
+          <input name="price" type="number" inputMode="numeric" required min={0} max={1_000_000_000} step={1} defaultValue={product.price} aria-label={`Giá ${product.name} (đồng)`} className="h-12 w-36 rounded-md border border-line px-3 tabular-nums" />
+          <button type="submit" disabled={update.isPending} className={button.outline}>
+            Lưu giá
+          </button>
+        </form>
+      )}
       <div className="flex gap-5">
-        <Toggle label="Đang bán" checked={product.active} disabled={update.isPending} onChange={(active) => update.mutate({ active })} />
+        <Toggle label={SHOP_ENABLED ? "Đang bán" : "Đang hiện"} checked={product.active} disabled={update.isPending} onChange={(active) => update.mutate({ active })} />
         <Toggle label="Nổi bật" checked={product.featured} disabled={update.isPending} onChange={(featured) => update.mutate({ featured })} />
       </div>
       {update.isError && (

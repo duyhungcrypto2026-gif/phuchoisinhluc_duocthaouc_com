@@ -44,6 +44,36 @@ test("báo lỗi theo từng ô khi thông tin sai", async () => {
   expect(Object.keys((await errorOf(response)).fields ?? {}).sort()).toEqual(["customer.address", "customer.name", "customer.phone"]);
 });
 
+test("khách tra cứu đơn cần đúng cả mã và số điện thoại", async () => {
+  const app = createTestApp();
+  const { code } = (await (await app.request("/api/orders", json(orderInput()))).json()) as OrderReceipt;
+  const track = (body: unknown) => app.request("/api/orders/lookup", json(body));
+  const found = await track({ code: code.toLowerCase(), phone: "+84 912 345 678" });
+  expect(found.status).toBe(200);
+  const order = (await found.json()) as Record<string, unknown>;
+  expect(order).toMatchObject({ code, status: "new", total: 500_000 });
+  expect(order).not.toHaveProperty("customer");
+  const wrongPhone = await track({ code, phone: "0987654321" });
+  const wrongCode = await track({ code: "PH2222222", phone: "0912345678" });
+  expect([wrongPhone.status, wrongCode.status]).toEqual([404, 404]);
+  expect(await wrongPhone.json()).toEqual(await wrongCode.json());
+});
+
+test("quản trị tìm đơn và xuất tệp CSV an toàn", async () => {
+  const app = createTestApp();
+  await app.request("/api/orders", json(orderInput({ customer: { name: "Trần Thị Mơ", phone: "0987654321", address: '=HYPERLINK("x") Quận 1' } })));
+  await app.request("/api/orders", json(orderInput({ id: crypto.randomUUID() })));
+  const search = async (q: string) => ((await (await app.request(`/api/admin/orders?q=${encodeURIComponent(q)}`, { headers: auth })).json()) as OrderPage).total;
+  expect(await search("0987 654 321")).toBe(1);
+  expect(await search("Mơ")).toBe(1);
+  expect(await search("không có")).toBe(0);
+  expect((await app.request("/api/admin/orders.csv")).status).toBe(401);
+  const csv = await (await app.request("/api/admin/orders.csv", { headers: auth })).text();
+  expect(csv.trim().split("\r\n")).toHaveLength(3);
+  expect(csv).toContain(`"'=HYPERLINK(""x"") Quận 1"`);
+  expect(csv).toContain("Chờ xác nhận");
+});
+
 test("giới hạn số lần đặt hàng", async () => {
   const app = createTestApp({ allowOrder: async () => false });
   expect((await app.request("/api/orders", json(orderInput()))).status).toBe(429);

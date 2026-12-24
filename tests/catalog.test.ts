@@ -44,6 +44,18 @@ test("ẩn sản phẩm khỏi cửa hàng nhưng vẫn thấy trong quản tr�
   expect(list.items[0]?.active).toBe(false);
 });
 
+test("sắp xếp theo giá", async () => {
+  const prices = (await get<ProductPage>("/api/products?sort=price-asc&pageSize=50")).items.map((item) => item.price);
+  expect(prices).toEqual([...prices].sort((a, b) => a - b));
+});
+
+test("gợi ý sản phẩm cùng danh mục, không gồm chính nó và hàng đang ẩn", async () => {
+  const product = await get<Product>("/api/products/organic-tamari");
+  const related = await get<ProductPage["items"]>("/api/products/organic-tamari/related");
+  expect(related).toHaveLength(4);
+  for (const item of related) expect([item.categorySlug, item.active, item.slug === product.slug]).toEqual([product.categorySlug, true, false]);
+});
+
 test("từ chối tham số sai", async () => {
   expect((await app.request("/api/products?page=0")).status).toBe(400);
   expect((await app.request("/api/products/khong-co")).status).toBe(404);

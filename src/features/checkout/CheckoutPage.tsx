@@ -1,10 +1,12 @@
 import { useMutation } from "@tanstack/react-query";
-import { useMemo, useState, type FormEvent, type InputHTMLAttributes } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { customerSchema, type Customer } from "../../../shared/contracts";
+import { site } from "../../../shared/site";
 import { api, RequestError } from "../../shared/api";
 import { formatPrice } from "../../shared/format";
 import { button } from "../../shared/ui/button";
+import { Field } from "../../shared/ui/Field";
 import { LoadError, Loading, Notice } from "../../shared/ui/Status";
 import { usePageTitle } from "../../shared/usePageTitle";
 import { cartActions, useCartLines } from "../cart/cart-store";
@@ -93,7 +95,7 @@ export function CheckoutPage() {
           <p className="mt-4 flex items-baseline justify-between border-t border-line pt-4">
             Tạm tính <strong className="text-2xl tabular-nums">{formatPrice(total)}</strong>
           </p>
-          <p className="mt-2 text-muted">Cửa hàng sẽ gọi cho bạn để xác nhận đơn, phí giao hàng và cách thanh toán.</p>
+          <p className="mt-2 text-muted">{site.confirmation}</p>
           {order.isError && (
             <p role="alert" className="mt-4 font-bold text-danger">
               {order.error.message}
@@ -102,24 +104,15 @@ export function CheckoutPage() {
           <button type="submit" disabled={order.isPending || query.isFetching} className={`mt-4 w-full ${button.accent}`}>
             {order.isPending ? "Đang gửi..." : "Gửi đơn hàng"}
           </button>
+          <p className="mt-3 text-muted">
+            Chưa cần thanh toán lúc này. Xem{" "}
+            <Link to="/huong-dan-mua-hang#thong-tin-ca-nhan" className="text-forest underline underline-offset-4">
+              cách dùng thông tin của bạn
+            </Link>
+            .
+          </p>
         </div>
       </form>
-    </div>
-  );
-}
-
-function Field({ name, label, error, ...input }: { name: keyof Customer; label: string; error?: string } & InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <div>
-      <label htmlFor={name} className="mb-1 block font-bold">
-        {label}
-      </label>
-      <input {...input} id={name} name={name} aria-invalid={Boolean(error)} aria-describedby={error ? `${name}-error` : undefined} className={`h-12 w-full rounded-md border px-4 ${error ? "border-danger" : "border-line"}`} />
-      {error && (
-        <p id={`${name}-error`} className="mt-1 text-danger">
-          {error}
-        </p>
-      )}
     </div>
   );
 }

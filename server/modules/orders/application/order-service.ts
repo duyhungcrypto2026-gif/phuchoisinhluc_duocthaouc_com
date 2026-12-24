@@ -1,8 +1,8 @@
 import type { z } from "zod";
-import type { createOrderSchema, Order, OrderReceipt, OrderStatus } from "../../../../shared/contracts";
+import type { createOrderSchema, Order, OrderReceipt, OrderStatus, orderLookupSchema, OrderTracking } from "../../../../shared/contracts";
 import { AppError } from "../../../kernel/errors";
 import { assertTransition, createOrderCode, placeOrder } from "../domain/order";
-import type { OrderRepository, ProductPrices } from "./ports";
+import type { OrderFilter, OrderRepository, ProductPrices } from "./ports";
 
 const receiptOf = ({ code, lines, total, createdAt }: Order): OrderReceipt => ({ code, lines, total, createdAt });
 
@@ -42,8 +42,24 @@ export class OrderService {
     return receiptOf(order);
   }
 
-  list(filter: { status?: OrderStatus; page: number; pageSize: number }) {
+  list(filter: OrderFilter) {
     return this.orders.list(filter);
+  }
+
+  /** Khách tra đơn bằng mã và số điện thoại. Sai một trong hai đều trả lời như nhau. */
+  async track({ code, phone }: z.output<typeof orderLookupSchema>): Promise<OrderTracking> {
+    const order = await this.orders.findByCode(code);
+    if (!order || order.customer.phone !== phone) throw new AppError("not_found", "Không tìm thấy đơn khớp với mã và số điện thoại này.");
+    return { ...receiptOf(order), status: order.status };
+  }
+
+  async listAll(filter: Pick<OrderFilter, "status" | "q">) {
+    const orders: Order[] = [];
+    for (let page = 1; ; page += 1) {
+      const { items, total, pageSize } = await this.orders.list({ ...filter, page, pageSize: 50 });
+      orders.push(...items);
+      if (page * pageSize >= total) return orders;
+    }
   }
 
   async changeStatus(id: string, to: OrderStatus) {

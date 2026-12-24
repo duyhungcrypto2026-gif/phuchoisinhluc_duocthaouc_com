@@ -5,7 +5,7 @@ import type { CreateOrder } from "../shared/contracts";
 
 export const ADMIN_TOKEN = "test-admin-token-0123456789";
 
-export function createTestApp(overrides: Partial<Platform> = {}) {
+export function createTestApp(overrides: Partial<Platform> = {}, { shop = true } = {}) {
   const db = openSqlite(":memory:", path.resolve("migrations"));
   return createApp({
     db,
@@ -14,7 +14,7 @@ export function createTestApp(overrides: Partial<Platform> = {}) {
     clientKey: () => "test",
     loadTemplate: async () => "<html><head><!--head--></head></html>",
     ...overrides,
-  });
+  }, { shop });
 }
 
 export const orderInput = (overrides: Partial<CreateOrder> = {}): CreateOrder => ({

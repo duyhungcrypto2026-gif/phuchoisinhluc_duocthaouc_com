@@ -5,7 +5,7 @@ import { SqlCatalogRepository } from "./infrastructure/sql-catalog-repository";
 
 export type { CatalogService };
 
-export function createCatalogModule(db: Database) {
-  const service = new CatalogService(new SqlCatalogRepository(db));
+export function createCatalogModule(db: Database, showPrices: boolean) {
+  const service = new CatalogService(new SqlCatalogRepository(db), showPrices);
   return { service, routes: catalogRoutes(service), adminRoutes: catalogAdminRoutes(service) };
 }

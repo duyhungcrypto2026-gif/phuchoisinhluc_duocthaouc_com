@@ -1,6 +1,6 @@
-import type { Category, Product, ProductPage, ProductPatch, Tag } from "../../../../shared/contracts";
+import type { Category, Product, ProductPage, ProductPatch, ProductSort, ProductSummary, Tag } from "../../../../shared/contracts";
 import type { Database, SqlValue } from "../../../kernel/database";
-import { foldText } from "../../../kernel/text";
+import { foldText } from "../../../../shared/text";
 import type { CatalogRepository, ProductFilter } from "../application/ports";
 
 type ProductRow = {
@@ -10,23 +10,27 @@ type ProductRow = {
   compare_at_price: number | null;
   images: string;
   summary: string;
-  description: string;
   category_slug: string | null;
   tag_slugs: string | null;
   is_featured: number;
   is_active: number;
 };
 
-const SELECT_PRODUCT = `SELECT p.*, (SELECT group_concat(tag_slug) FROM product_tags WHERE product_slug = p.slug) AS tag_slugs FROM products p`;
+const TAGS = "(SELECT group_concat(tag_slug) FROM product_tags WHERE product_slug = p.slug) AS tag_slugs";
+const SUMMARY_COLUMNS = `p.slug, p.name, p.price, p.compare_at_price, p.images, p.summary, p.category_slug, p.is_featured, p.is_active, ${TAGS}`;
+const ORDER_BY: Record<ProductSort | "default", string> = {
+  default: "p.is_featured DESC, p.name",
+  "price-asc": "p.price, p.name",
+  "price-desc": "p.price DESC, p.name",
+};
 
-const toProduct = (row: ProductRow): Product => ({
+const toSummary = (row: ProductRow): ProductSummary => ({
   slug: row.slug,
   name: row.name,
   price: row.price,
   compareAtPrice: row.compare_at_price !== null && row.compare_at_price > row.price ? row.compare_at_price : null,
   images: JSON.parse(row.images) as string[],
   summary: row.summary,
-  description: row.description,
   categorySlug: row.category_slug,
   tagSlugs: row.tag_slugs?.split(",") ?? [],
   featured: row.is_featured === 1,
@@ -67,19 +71,19 @@ export class SqlCatalogRepository implements CatalogRepository {
 
     const condition = where.length ? ` WHERE ${where.join(" AND ")}` : "";
     const [items, [count]] = await Promise.all([
-      this.db.all<ProductRow>(`${SELECT_PRODUCT}${condition} ORDER BY p.is_featured DESC, p.name LIMIT ? OFFSET ?`, [
+      this.db.all<ProductRow>(`SELECT ${SUMMARY_COLUMNS} FROM products p${condition} ORDER BY ${ORDER_BY[filter.sort ?? "default"]} LIMIT ? OFFSET ?`, [
         ...params,
         filter.pageSize,
         (filter.page - 1) * filter.pageSize,
       ]),
       this.db.all<{ total: number }>(`SELECT count(*) AS total FROM products p${condition}`, params),
     ]);
-    return { items: items.map(toProduct), total: count?.total ?? 0, page: filter.page, pageSize: filter.pageSize };
+    return { items: items.map(toSummary), total: count?.total ?? 0, page: filter.page, pageSize: filter.pageSize };
   }
 
-  async findProduct(slug: string) {
-    const [row] = await this.db.all<ProductRow>(`${SELECT_PRODUCT} WHERE p.slug = ?`, [slug]);
-    return row ? toProduct(row) : null;
+  async findProduct(slug: string): Promise<Product | null> {
+    const [row] = await this.db.all<ProductRow & { description: string }>(`SELECT ${SUMMARY_COLUMNS}, p.description FROM products p WHERE p.slug = ?`, [slug]);
+    return row ? { ...toSummary(row), description: row.description } : null;
   }
 
   async updateProduct(slug: string, patch: ProductPatch) {

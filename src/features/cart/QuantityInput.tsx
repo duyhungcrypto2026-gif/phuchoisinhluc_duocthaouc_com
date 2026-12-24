@@ -1,4 +1,4 @@
-import { MAX_QUANTITY } from "../../../shared/contracts";
+import { MAX_QUANTITY } from "../../../shared/constants";
 import { MinusIcon, PlusIcon } from "../../shared/ui/icons";
 
 type Props = { value: number; onChange(value: number): void; label: string };

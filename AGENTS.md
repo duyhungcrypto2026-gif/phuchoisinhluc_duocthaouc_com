@@ -4,6 +4,9 @@
 - `server/` ngoài `platform/node` phải chạy được trên Cloudflare Workers: không dùng `fs`, `path`, `process` hay gói chỉ dành cho Node.
 - `server.ts` phải nghe cổng 3000 cho Google AI Studio. Giữ nguyên các lệnh `dev`, `build`, `start`.
 - Không sửa migration đã có. Tạo tệp mới với số tiếp theo. SQL phải chạy được trên cả D1 và SQLite.
+- Trang đang ở chế độ giới thiệu (`SHOP_ENABLED = false`): không để giá xuất hiện trong trang, API công khai hay dữ liệu cho máy tìm kiếm.
+- Nơi bán: chỉ dùng thông tin chủ trang cung cấp. Không tự thêm tên, địa chỉ hay số điện thoại.
+- Video: chỉ thêm video nấu ăn hoặc kiến thức chung, không thêm video kể chuyện khỏi bệnh.
 - Máy chủ luôn tự tính giá và tổng tiền. Không tin giá gửi từ trình duyệt.
 - Không ghi mật khẩu, token hay thông tin khách hàng vào mã hoặc log.
 - Giao diện viết cho màn hình 360px trước. Vùng chạm cao ít nhất 44px, chữ trong ô nhập ít nhất 16px.

@@ -2,14 +2,17 @@ import { Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { secureHeaders } from "hono/secure-headers";
 import type { ApiError } from "../shared/contracts";
+import { SHOP_ENABLED } from "../shared/site";
 import { adminAuth } from "./http/admin-auth";
 import { legacyRedirects } from "./http/legacy-redirects";
+import { loadInitialData } from "./http/initial-data";
 import { renderHead, renderSitemap, resolveMeta } from "./http/seo";
 import type { Database } from "./kernel/database";
 import { AppError, type ErrorCode } from "./kernel/errors";
 import { createArticlesModule } from "./modules/articles";
 import { createCatalogModule } from "./modules/catalog";
 import { createOrdersModule } from "./modules/orders";
+import { createStoresModule } from "./modules/stores";
 
 export type Platform = {
   db: Database;
@@ -19,6 +22,9 @@ export type Platform = {
   clientKey(request: Request): string;
   strictSecurity: boolean;
 };
+
+/** Trang chỉ dùng khi bán trực tiếp. Lúc tắt bán hàng thì đưa khách về danh sách nơi bán. */
+const SHOP_PAGES = ["/gio-hang", "/dat-hang", "/dat-hang/hoan-tat", "/tra-cuu-don", "/huong-dan-mua-hang"];
 
 const STATUS: Record<ErrorCode, 400 | 401 | 404 | 409 | 429 | 503> = {
   invalid: 400,
@@ -30,18 +36,20 @@ const STATUS: Record<ErrorCode, 400 | 401 | 404 | 409 | 429 | 503> = {
   unavailable: 503,
 };
 
-export function createApp(platform: Platform) {
+export function createApp(platform: Platform, { shop = SHOP_ENABLED } = {}) {
   const limitOrders: MiddlewareHandler = async (c, next) => {
-    const allowed = (await platform.allowOrder?.(platform.clientKey(c.req.raw))) ?? true;
+    const allowed = (await platform.allowOrder?.(`${c.req.path}:${platform.clientKey(c.req.raw)}`)) ?? true;
     if (!allowed) throw new AppError("rate_limited", "Bạn gửi quá nhiều yêu cầu. Hãy thử lại sau một phút.");
     await next();
   };
 
-  const catalog = createCatalogModule(platform.db);
+  const catalog = createCatalogModule(platform.db, shop);
   const articles = createArticlesModule();
   const orders = createOrdersModule(platform.db, catalog.service, limitOrders);
+  const stores = createStoresModule(platform.db);
+  const pages = { catalog: catalog.service, articles: articles.service, stores: stores.service, shop };
 
-  const admin = new Hono().use(adminAuth(platform.adminToken)).route("/", catalog.adminRoutes).route("/", orders.adminRoutes);
+  const admin = new Hono().use(adminAuth(platform.adminToken)).route("/", catalog.adminRoutes).route("/", orders.adminRoutes).route("/", stores.adminRoutes);
   const api = new Hono()
     .use(bodyLimit({ maxSize: 64 * 1024, onError: () => { throw new AppError("invalid", "Dữ liệu gửi lên quá lớn."); } }))
     .get("/health", async (c) => {
@@ -49,8 +57,9 @@ export function createApp(platform: Platform) {
       return c.json({ status: "ok" });
     })
     .route("/", catalog.routes)
-    .route("/", orders.routes)
+    .route("/", shop ? orders.routes : new Hono())
     .route("/", articles.routes)
+    .route("/", stores.routes)
     .route("/admin", admin)
     .all("*", () => {
       throw new AppError("not_found", "Không có địa chỉ API này.");
@@ -64,6 +73,7 @@ export function createApp(platform: Platform) {
           defaultSrc: ["'self'"],
           imgSrc: ["'self'", "data:"],
           styleSrc: ["'self'", "'unsafe-inline'"],
+          frameSrc: ["https://www.youtube-nocookie.com"],
           objectSrc: ["'none'"],
           baseUri: ["'self'"],
           formAction: ["'self'"],
@@ -76,12 +86,17 @@ export function createApp(platform: Platform) {
 
   app.route("/api", api);
   app.get("/robots.txt", (c) => c.text(`User-agent: *\nDisallow: /api/\nDisallow: /quan-tri\nSitemap: ${new URL(c.req.url).origin}/sitemap.xml\n`));
-  app.get("/sitemap.xml", async (c) => c.body(await renderSitemap(new URL(c.req.url).origin, catalog.service, articles.service), 200, { "Content-Type": "application/xml; charset=utf-8" }));
+  app.get("/sitemap.xml", async (c) => c.body(await renderSitemap(new URL(c.req.url).origin, pages), 200, { "Content-Type": "application/xml; charset=utf-8" }));
   app.use(legacyRedirects(articles.service));
+  if (!shop) app.on("GET", SHOP_PAGES, (c) => c.redirect("/lien-he", 302));
   app.get("*", async (c) => {
     const url = new URL(c.req.url);
-    const [template, meta] = await Promise.all([platform.loadTemplate(url), resolveMeta(url, catalog.service, articles.service)]);
-    return c.html(renderHead(template, meta, url), meta.status, { "Cache-Control": "no-cache" });
+    const [template, meta, data] = await Promise.all([
+      platform.loadTemplate(url),
+      resolveMeta(url, pages),
+      loadInitialData(url, pages),
+    ]);
+    return c.html(renderHead(template, meta, url, data), meta.status, { "Cache-Control": "no-cache" });
   });
 
   app.onError((error, c) => {

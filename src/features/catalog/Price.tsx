@@ -1,7 +1,8 @@
-import type { Product } from "../../../shared/contracts";
+import type { PublicProductSummary } from "../../../shared/contracts";
 import { formatPrice } from "../../shared/format";
 
-export function Price({ product, className = "" }: { product: Product; className?: string }) {
+export function Price({ product, className = "" }: { product: PublicProductSummary; className?: string }) {
+  if (product.price === undefined) return null;
   return (
     <p className={`flex flex-wrap items-baseline gap-x-2 tabular-nums ${className}`}>
       <strong>{formatPrice(product.price)}</strong>

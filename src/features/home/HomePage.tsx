@@ -1,24 +1,43 @@
 import { useQuery } from "@tanstack/react-query";
+import { ArrowRight, BookOpen, CirclePlay, Salad, ShoppingBasket, type LucideIcon } from "lucide-react";
 import { Link } from "react-router";
-import { home, site } from "../../../shared/site";
+import { ARTICLE_TOPICS } from "../../../shared/constants";
+import { HOME_PRODUCTS, queryKeys } from "../../../shared/queries";
+import { home, SHOP_ENABLED, site } from "../../../shared/site";
+import { videos } from "../../../shared/videos";
 import { api } from "../../shared/api";
+import { Assurances } from "../../shared/ui/Assurances";
 import { button } from "../../shared/ui/button";
 import { ProductImage } from "../../shared/ui/ProductImage";
-import { LoadError, Loading } from "../../shared/ui/Status";
+import { SectionHeading } from "../../shared/ui/SectionHeading";
+import { LoadError } from "../../shared/ui/Status";
 import { usePageTitle } from "../../shared/usePageTitle";
-import { ArticleCard } from "../articles/ArticleCard";
+import { ArticleGrid } from "../articles/ArticleCard";
 import { articlesQuery } from "../articles/queries";
-import { ProductGrid } from "../catalog/ProductCard";
+import { ProductCard } from "../catalog/ProductCard";
 import { categoriesQuery } from "../catalog/queries";
+import { VideoGrid } from "../videos/VideoCard";
 
 export function HomePage() {
   usePageTitle();
   return (
     <>
       <Hero />
-      <Categories />
-      <Products />
+      {SHOP_ENABLED && (
+        <div className="border-b border-line">
+          <Assurances className="container-page grid gap-x-6 gap-y-2 py-5 sm:grid-cols-3" />
+        </div>
+      )}
+      <Topics />
       <Articles />
+      <section className="mt-14 bg-cream py-12 md:mt-20 md:py-16">
+        <div className="container-page">
+          <SectionHeading title="Video nấu ăn" to="/video" />
+          <VideoGrid videos={videos} />
+        </div>
+      </section>
+      <Products />
+      <Categories />
     </>
   );
 }
@@ -26,19 +45,19 @@ export function HomePage() {
 function Hero() {
   const { hero } = home;
   return (
-    <section className="bg-mist">
-      <div className="mx-auto grid max-w-6xl md:grid-cols-[1fr_1.2fr] md:items-center md:gap-10 md:px-6 md:py-12">
-        <img src={hero.image} alt={hero.imageAlt} width={800} height={450} fetchPriority="high" className="aspect-video w-full object-cover md:order-2 md:rounded-md" />
-        <div className="px-4 py-8 sm:px-6 md:p-0">
+    <section className="bg-cream">
+      <div className="mx-auto grid max-w-6xl md:grid-cols-[1fr_1.150fr] md:items-stretch">
+        <img src={hero.image} alt={hero.imageAlt} width={800} height={450} fetchPriority="high" className="aspect-video h-full w-full object-cover md:order-2 md:aspect-[5/4] lg:aspect-[4/3]" />
+        <div className="self-center px-4 py-8 sm:px-6 md:py-12 md:pr-12">
           <h1 className="text-[2.250rem] leading-[1.15] lg:text-5xl lg:leading-[1.15]">{hero.title}</h1>
           <p className="mt-4 max-w-md text-lg leading-relaxed">{site.description}</p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link to="/san-pham" className={button.primary}>
+            <Link to="/bai-viet" className={button.primary}>
+              Đọc bài viết
+            </Link>
+            <Link to="/san-pham" className={button.outline}>
               Xem sản phẩm
             </Link>
-            <a href={site.zalo} className={button.outline}>
-              Nhắn Zalo tư vấn
-            </a>
           </div>
         </div>
       </div>
@@ -46,61 +65,83 @@ function Hero() {
   );
 }
 
-function Categories() {
-  const query = useQuery(categoriesQuery);
-  return (
-    <section className="container-page mt-10 md:mt-16">
-      <h2 className="text-2xl md:text-3xl">Danh mục sản phẩm</h2>
-      {query.isPending && <Loading />}
-      {query.isError && <LoadError error={query.error} onRetry={query.refetch} />}
-      {query.isSuccess && (
-        <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3 lg:grid-cols-6">
-          {query.data.map((category) => (
-            <li key={category.slug}>
-              <Link to={`/san-pham?danh-muc=${category.slug}`} className="group block">
-                <ProductImage src={category.image} alt="" sizes="(min-width: 1024px) 11rem, (min-width: 768px) 33vw, 50vw" className="rounded-md" />
-                <span className="mt-2 block font-bold leading-snug group-hover:text-forest">{category.name}</span>
-                <span className="text-muted">{category.productCount} sản phẩm</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
+const TOPICS: { icon: LucideIcon; name: string; text: string; to: string }[] = [
+  { icon: Salad, name: ARTICLE_TOPICS["an-uong"], text: "Bữa ăn cân bằng, thực đơn theo mùa", to: "/bai-viet?chu-de=an-uong" },
+  { icon: ShoppingBasket, name: ARTICLE_TOPICS["nguyen-lieu"], text: "Chọn, pha và nấu đúng cách", to: "/bai-viet?chu-de=nguyen-lieu" },
+  { icon: BookOpen, name: ARTICLE_TOPICS["suc-khoe"], text: "Dấu hiệu cần khám và cách chăm sóc", to: "/bai-viet?chu-de=suc-khoe" },
+  { icon: CirclePlay, name: "Video nấu ăn", text: "Món thực dưỡng nấu tại nhà", to: "/video" },
+];
 
-function Products() {
-  const query = useQuery({ queryKey: ["products", "home"], queryFn: () => api.products({ pageSize: 8 }) });
-  if (!query.data?.items.length) return null;
+function Topics() {
   return (
-    <section className="container-page mt-12 md:mt-20">
-      <div className="mb-5 flex items-center justify-between gap-4">
-        <h2 className="text-2xl md:text-3xl">Sản phẩm</h2>
-        <Link to="/san-pham" className="flex min-h-11 shrink-0 items-center font-bold text-forest underline underline-offset-4">
-          Xem tất cả
-        </Link>
-      </div>
-      <ProductGrid products={query.data.items} />
+    <section aria-label="Chủ đề" className="border-y border-line">
+      <ul className="container-page grid grid-cols-2 gap-3 py-6 lg:grid-cols-4">
+        {TOPICS.map(({ icon: Icon, name, text, to }) => (
+          <li key={to}>
+            <Link to={to} className="group flex h-full flex-col gap-2 rounded-lg border border-line bg-white p-4 transition-colors hover:border-forest sm:flex-row sm:gap-3">
+              <span className="grid size-11 shrink-0 place-items-center rounded-md bg-mist text-forest">
+                <Icon className="size-6" strokeWidth={1.75} aria-hidden />
+              </span>
+              <span>
+                <span className="block font-bold leading-snug group-hover:text-forest">{name}</span>
+                <span className="mt-0.5 block text-muted">{text}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
 
 function Articles() {
   const query = useQuery(articlesQuery);
+  if (query.isError) return <LoadError error={query.error} onRetry={query.refetch} />;
   if (!query.data?.length) return null;
   return (
-    <section className="container-page mt-12 md:mt-20">
-      <div className="mb-5 flex items-center justify-between gap-4">
-        <h2 className="text-2xl md:text-3xl">Bài viết</h2>
-        <Link to="/bai-viet" className="flex min-h-11 shrink-0 items-center font-bold text-forest underline underline-offset-4">
-          Xem tất cả
-        </Link>
-      </div>
-      <ul className="grid gap-8 md:grid-cols-3">
-        {query.data.slice(0, 3).map((article) => (
-          <li key={article.slug}>
-            <ArticleCard article={article} />
+    <section className="container-page mt-10 md:mt-14">
+      <SectionHeading title="Bài viết" to="/bai-viet" label={`Xem ${query.data.length} bài`} />
+      <ArticleGrid articles={query.data.slice(0, 6)} className="max-sm:[&>li:nth-child(n+4)]:hidden" />
+    </section>
+  );
+}
+
+function Products() {
+  const query = useQuery({ queryKey: queryKeys.homeProducts, queryFn: () => api.products({ pageSize: HOME_PRODUCTS }) });
+  if (!query.data?.items.length) return null;
+  return (
+    <section className="container-page mt-12 md:mt-16">
+      <SectionHeading title="Sản phẩm" to="/san-pham" label={`Xem ${query.data.total} sản phẩm`} />
+      <ul className="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-5 sm:overflow-visible sm:px-0 lg:grid-cols-4">
+        {query.data.items.map((product) => (
+          <li key={product.slug} className="w-[44vw] shrink-0 snap-start sm:w-auto">
+            <ProductCard product={product} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Categories() {
+  const { data = [] } = useQuery(categoriesQuery);
+  if (!data.length) return null;
+  return (
+    <section className="container-page mt-12 md:mt-16">
+      <SectionHeading title="Nhóm sản phẩm" />
+      <ul className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
+        {data.map((category) => (
+          <li key={category.slug}>
+            <Link to={`/san-pham?danh-muc=${category.slug}`} className="group relative block aspect-[4/3] overflow-hidden rounded-lg bg-ink lg:aspect-[16/9]">
+              <ProductImage src={category.image} alt="" sizes="(min-width: 1024px) 22rem, 50vw" className="h-full opacity-85 transition-opacity group-hover:opacity-70" />
+              <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-linear-to-t from-ink via-ink/75 to-transparent px-4 pb-3 pt-14 text-white">
+                <span>
+                  <span className="block font-heading text-lg leading-snug sm:text-xl">{category.name}</span>
+                  <span className="text-white/85">{category.productCount} sản phẩm</span>
+                </span>
+                <ArrowRight className="mb-1 size-5 shrink-0" aria-hidden />
+              </span>
+            </Link>
           </li>
         ))}
       </ul>

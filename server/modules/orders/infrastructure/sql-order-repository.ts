@@ -1,6 +1,6 @@
 import type { Order, OrderLine, OrderPage, OrderStatus } from "../../../../shared/contracts";
 import type { Database, SqlValue } from "../../../kernel/database";
-import type { OrderRepository } from "../application/ports";
+import type { OrderFilter, OrderRepository } from "../application/ports";
 
 type OrderRow = {
   id: string;
@@ -37,9 +37,23 @@ export class SqlOrderRepository implements OrderRepository {
     return (await this.withLines(rows))[0] ?? null;
   }
 
-  async list({ status, page, pageSize }: { status?: OrderStatus; page: number; pageSize: number }): Promise<OrderPage> {
-    const condition = status ? " WHERE status = ?" : "";
-    const params: SqlValue[] = status ? [status] : [];
+  async findByCode(code: string) {
+    const rows = await this.db.all<OrderRow>("SELECT * FROM orders WHERE code = ?", [code]);
+    return (await this.withLines(rows))[0] ?? null;
+  }
+
+  async list({ status, q, page, pageSize }: OrderFilter): Promise<OrderPage> {
+    const where: string[] = [];
+    const params: SqlValue[] = [];
+    if (status) {
+      where.push("status = ?");
+      params.push(status);
+    }
+    if (q) {
+      where.push("(instr(code, ?) > 0 OR instr(customer_phone, ?) > 0 OR instr(customer_name, ?) > 0)");
+      params.push(q.toUpperCase(), q.replace(/[\s.-]/g, "").replace(/^\+84/, "0"), q);
+    }
+    const condition = where.length ? ` WHERE ${where.join(" AND ")}` : "";
     const [rows, [count]] = await Promise.all([
       this.db.all<OrderRow>(`SELECT * FROM orders${condition} ORDER BY created_at DESC LIMIT ? OFFSET ?`, [...params, pageSize, (page - 1) * pageSize]),
       this.db.all<{ total: number }>(`SELECT count(*) AS total FROM orders${condition}`, params),

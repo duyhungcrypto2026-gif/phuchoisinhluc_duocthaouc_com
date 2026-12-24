@@ -1,22 +1,25 @@
 import { useQuery } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
-import { z } from "zod";
-import { MAX_QUANTITY, type Product } from "../../../shared/contracts";
+import { MAX_QUANTITY } from "../../../shared/constants";
+import type { ProductSummary } from "../../../shared/contracts";
 import { api } from "../../shared/api";
 
 const KEY = "phsl-cart";
-const cartSchema = z.record(z.string(), z.number().int().min(1).max(MAX_QUANTITY));
-type Cart = z.infer<typeof cartSchema>;
+type Cart = Record<string, number>;
 
 const read = (): Cart => {
   try {
-    return cartSchema.parse(JSON.parse(localStorage.getItem(KEY) ?? "{}"));
+    const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? "{}");
+    if (typeof saved !== "object" || saved === null) return {};
+    return Object.fromEntries(Object.entries(saved).filter(([, quantity]) => Number.isInteger(quantity) && quantity >= 1 && quantity <= MAX_QUANTITY)) as Cart;
   } catch {
     return {};
   }
 };
 
 let cart = read();
+/** Tăng mỗi lần khách thêm hàng, để hiện thông báo. */
+let additions = 0;
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((listener) => listener());
 
@@ -42,7 +45,12 @@ const subscribe = (listener: () => void) => {
 };
 
 export const cartActions = {
-  add: (slug: string, quantity: number) => write({ ...cart, [slug]: Math.min(MAX_QUANTITY, (cart[slug] ?? 0) + quantity) }),
+  add: (items: Record<string, number>) => {
+    additions += 1;
+    const next = { ...cart };
+    for (const [slug, quantity] of Object.entries(items)) next[slug] = Math.min(MAX_QUANTITY, (next[slug] ?? 0) + quantity);
+    write(next);
+  },
   set: (slug: string, quantity: number) => write({ ...cart, [slug]: Math.max(1, Math.min(MAX_QUANTITY, quantity)) }),
   remove: (...slugs: string[]) => write(Object.fromEntries(Object.entries(cart).filter(([slug]) => !slugs.includes(slug)))),
   clear: () => write({}),
@@ -53,14 +61,16 @@ export function useCart() {
   return { items, count: Object.values(items).reduce((sum, quantity) => sum + quantity, 0) };
 }
 
-export type CartLine = { product: Product; quantity: number };
+export const useCartAdditions = () => useSyncExternalStore(subscribe, () => additions);
+
+export type CartLine = { product: ProductSummary; quantity: number };
 
 export function useCartLines() {
   const { items } = useCart();
   const slugs = Object.keys(items);
   const query = useQuery({
     queryKey: ["products", "cart", slugs.toSorted()],
-    queryFn: () => api.products({ slugs: slugs.join(","), pageSize: 50 }),
+    queryFn: () => api.pricedProducts({ slugs: slugs.join(","), pageSize: 50 }),
     enabled: slugs.length > 0,
     staleTime: 0,
     placeholderData: (previous) => previous,

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_QUANTITY } from "./constants";
 
 z.config({ jitless: true });
 
@@ -27,12 +28,22 @@ export const productSchema = z.object({
   active: z.boolean(),
 });
 export type Product = z.infer<typeof productSchema>;
+/** Dùng trong danh sách, không kèm mô tả dài để tải nhanh. */
+export type ProductSummary = Omit<Product, "description">;
+/** Bản cho khách xem. Không có giá khi trang không bán trực tiếp (SHOP_ENABLED trong site.ts). */
+type Public<T extends Product | ProductSummary> = Omit<T, "price" | "compareAtPrice"> & Partial<Pick<T, "price" | "compareAtPrice">>;
+export type PublicProduct = Public<Product>;
+export type PublicProductSummary = Public<ProductSummary>;
+
+export const productSortSchema = z.enum(["price-asc", "price-desc"]);
+export type ProductSort = z.infer<typeof productSortSchema>;
 
 export const productQuerySchema = z.object({
   category: z.string().max(100).optional(),
   tag: z.string().max(100).optional(),
   q: z.string().trim().max(100).optional(),
   featured: z.stringbool().optional(),
+  sort: productSortSchema.optional(),
   slugs: z
     .string()
     .max(5000)
@@ -43,7 +54,8 @@ export const productQuerySchema = z.object({
 });
 export type ProductQuery = z.infer<typeof productQuerySchema>;
 
-export type ProductPage = { items: Product[]; total: number; page: number; pageSize: number };
+export type ProductPage = { items: ProductSummary[]; total: number; page: number; pageSize: number };
+export type PublicProductPage = Omit<ProductPage, "items"> & { items: PublicProductSummary[] };
 
 export const productPatchSchema = z
   .object({ price: z.number().int().min(0).max(1_000_000_000), active: z.boolean(), featured: z.boolean() })
@@ -51,18 +63,18 @@ export const productPatchSchema = z
   .refine((patch) => Object.keys(patch).length > 0, "Chưa có thay đổi nào.");
 export type ProductPatch = z.infer<typeof productPatchSchema>;
 
+const phoneSchema = z
+  .string()
+  .transform((value) => value.replace(/[\s.-]/g, "").replace(/^\+84/, "0"))
+  .pipe(z.string().regex(/^0\d{9}$/, "Số điện thoại cần 10 chữ số, bắt đầu bằng 0."));
+
 export const customerSchema = z.object({
   name: z.string().trim().min(2, "Nhập họ tên của bạn.").max(100, "Họ tên quá dài."),
-  phone: z
-    .string()
-    .transform((value) => value.replace(/[\s.-]/g, "").replace(/^\+84/, "0"))
-    .pipe(z.string().regex(/^0\d{9}$/, "Số điện thoại cần 10 chữ số, bắt đầu bằng 0.")),
+  phone: phoneSchema,
   address: z.string().trim().min(8, "Nhập địa chỉ đầy đủ để giao hàng.").max(300, "Địa chỉ quá dài."),
   note: z.string().trim().max(500, "Ghi chú tối đa 500 ký tự.").default(""),
 });
 export type Customer = z.infer<typeof customerSchema>;
-
-export const MAX_QUANTITY = 99;
 
 export const createOrderSchema = z.object({
   id: z.uuid(),
@@ -89,24 +101,41 @@ export type Order = {
   createdAt: string;
 };
 export type OrderReceipt = Pick<Order, "code" | "lines" | "total" | "createdAt">;
+export const orderLookupSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^PH[2-9A-Z]{7}$/, "Mã đơn gồm PH và 7 ký tự, ví dụ PH7K2M9QA."),
+  phone: phoneSchema,
+});
+export type OrderLookup = z.input<typeof orderLookupSchema>;
+export type OrderTracking = OrderReceipt & { status: OrderStatus };
 export type OrderPage = { items: Order[]; total: number; page: number; pageSize: number };
 
-export const ORDER_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
-  new: ["confirmed", "cancelled"],
-  confirmed: ["shipping", "cancelled"],
-  shipping: ["done", "cancelled"],
-  done: [],
-  cancelled: [],
-};
+export const storeInputSchema = z.object({
+  area: z.string().trim().min(2, "Nhập khu vực, ví dụ Hà Nội.").max(60, "Khu vực quá dài."),
+  name: z.string().trim().min(2, "Nhập tên nơi bán.").max(120, "Tên quá dài."),
+  address: z.string().trim().max(300, "Địa chỉ quá dài.").default(""),
+  phones: z
+    .array(
+      z
+        .string()
+        .transform((value) => value.replace(/[\s.()-]/g, ""))
+        .pipe(z.string().regex(/^\+?\d{8,14}$/, "Số điện thoại chưa đúng.")),
+    )
+    .max(5, "Tối đa 5 số điện thoại.")
+    .default([]),
+  website: z.union([z.literal(""), z.url({ protocol: /^https?$/ }).max(300)], "Link chưa đúng, ví dụ https://shopee.vn/ten-gian-hang.").default(""),
+  note: z.string().trim().max(200, "Ghi chú tối đa 200 ký tự.").default(""),
+  active: z.boolean().default(true),
+});
+export type StoreInput = z.infer<typeof storeInputSchema>;
+export type Store = StoreInput & { id: string };
 
-export const ARTICLE_TOPICS = {
-  "an-uong": "Ăn uống và nghỉ ngơi",
-  "nguyen-lieu": "Nguyên liệu và cách chọn mua",
-  "suc-khoe": "Kiến thức sức khỏe",
-} as const;
-export type ArticleTopic = keyof typeof ARTICLE_TOPICS;
+export type ArticleTopic = "an-uong" | "nguyen-lieu" | "suc-khoe";
 
-export type ArticleSummary = { slug: string; topic: ArticleTopic; title: string; summary: string; image?: string };
+export type ArticleSummary = { slug: string; topic: ArticleTopic; title: string; summary: string; image?: string; minutes: number };
 export type Article = ArticleSummary & {
   updatedAt: string;
   /** Đoạn văn cách nhau một dòng trống; hỗ trợ "## " tiêu đề, "- " danh sách và **in đậm**. */

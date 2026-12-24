@@ -1,19 +1,33 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
+import { SHOP_ENABLED } from "../../../shared/site";
 import { adminApi } from "../../shared/api";
 import { button } from "../../shared/ui/button";
 import { usePageTitle } from "../../shared/usePageTitle";
-import { OrdersPanel } from "./OrdersPanel";
+import { OrdersPanel, REFRESH_MS } from "./OrdersPanel";
 import { ProductsPanel } from "./ProductsPanel";
+import { StoresPanel } from "./StoresPanel";
 
 const KEY = "phsl-admin-token";
-const TABS = { orders: "Đơn hàng", products: "Sản phẩm" };
+type Tab = "stores" | "products" | "orders";
+const TABS: [Tab, string][] = SHOP_ENABLED
+  ? [["orders", "Đơn hàng"], ["products", "Sản phẩm"], ["stores", "Nơi bán"]]
+  : [["stores", "Nơi bán"], ["products", "Sản phẩm"], ["orders", "Đơn hàng cũ"]];
 
 export function AdminPage() {
-  usePageTitle("Quản trị");
   const queryClient = useQueryClient();
   const [token, setToken] = useState(() => sessionStorage.getItem(KEY));
-  const [tab, setTab] = useState<keyof typeof TABS>("orders");
+  const [tab, setTab] = useState(TABS[0]![0]);
+
+  const waiting = useQuery({
+    queryKey: ["admin", "orders", "waiting"],
+    queryFn: () => adminApi(token!).orders({ status: "new", pageSize: 1 }),
+    enabled: SHOP_ENABLED && Boolean(token),
+    refetchInterval: REFRESH_MS,
+    refetchIntervalInBackground: true,
+    staleTime: 0,
+  }).data?.total;
+  usePageTitle(token && waiting ? `(${waiting}) Quản trị` : "Quản trị");
 
   if (!token)
     return (
@@ -38,14 +52,17 @@ export function AdminPage() {
           Đăng xuất
         </button>
       </div>
-      <div className="mt-4 flex gap-6 border-b border-line">
-        {(Object.keys(TABS) as (keyof typeof TABS)[]).map((name) => (
-          <button key={name} type="button" aria-pressed={tab === name} onClick={() => setTab(name)} className={`-mb-px min-h-12 border-b-2 ${tab === name ? "border-forest font-bold" : "border-transparent"}`}>
-            {TABS[name]}
+      <div className="mt-4 flex gap-5 overflow-x-auto border-b border-line">
+        {TABS.map(([name, label]) => (
+          <button key={name} type="button" aria-pressed={tab === name} onClick={() => setTab(name)} className={`min-h-12 shrink-0 border-b-2 ${tab === name ? "border-forest font-bold" : "border-transparent"}`}>
+            {label}
+            {name === "orders" && Boolean(waiting) && <span className="ml-2 rounded-full bg-accent px-2 py-0.5 text-sm font-bold">{waiting} chờ xác nhận</span>}
           </button>
         ))}
       </div>
-      {tab === "orders" ? <OrdersPanel api={adminApi(token)} /> : <ProductsPanel api={adminApi(token)} />}
+      {tab === "stores" && <StoresPanel api={adminApi(token)} />}
+      {tab === "products" && <ProductsPanel api={adminApi(token)} />}
+      {tab === "orders" && <OrdersPanel api={adminApi(token)} />}
     </div>
   );
 }

@@ -1,4 +1,5 @@
-import { ORDER_TRANSITIONS, type Customer, type Order, type OrderLine, type OrderStatus } from "../../../../shared/contracts";
+import { ORDER_TRANSITIONS } from "../../../../shared/constants";
+import type { Customer, Order, OrderLine, OrderStatus } from "../../../../shared/contracts";
 import { AppError } from "../../../kernel/errors";
 
 const CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
