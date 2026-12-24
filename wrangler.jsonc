@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "phuchoisinhluc-dev",
+  "name": "phuchoisinhluc-duocthaouc-com",
   "main": "server/platform/cloudflare/worker.ts",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
@@ -12,18 +12,7 @@
     "not_found_handling": "none",
     "run_worker_first": ["/*", "!/assets/*", "!/images/*", "!/fonts/*", "!/icon*", "!/manifest.webmanifest"]
   },
-  "d1_databases": [{ "binding": "DB", "database_name": "phuchoisinhluc-dev", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }],
-  "ratelimits": [{ "name": "ORDER_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }],
-  "env": {
-    "production": {
-      "name": "phuchoisinhluc",
-      "d1_databases": [{ "binding": "DB", "database_name": "phuchoisinhluc", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }],
-      "ratelimits": [{ "name": "ORDER_LIMITER", "namespace_id": "1003", "simple": { "limit": 5, "period": 60 } }]
-    },
-    "staging": {
-      "name": "phuchoisinhluc-staging",
-      "d1_databases": [{ "binding": "DB", "database_name": "phuchoisinhluc-staging", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }],
-      "ratelimits": [{ "name": "ORDER_LIMITER", "namespace_id": "1002", "simple": { "limit": 5, "period": 60 } }]
-    }
-  }
+  // Không ghi database_id: wrangler tìm theo tên, nên cấu hình này dùng được cho mọi tài khoản Cloudflare.
+  "d1_databases": [{ "binding": "DB", "database_name": "phuchoisinhluc", "migrations_dir": "migrations" }],
+  "ratelimits": [{ "name": "ORDER_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }]
 }
