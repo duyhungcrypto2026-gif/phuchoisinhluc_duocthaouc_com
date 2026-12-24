@@ -21,7 +21,12 @@ function d1Database(d1: D1Database): Database {
 }
 
 export default {
-  fetch(request, env, context) {
+  async fetch(request, env, context) {
+    if (new URL(request.url).pathname.startsWith("/assets/")) {
+      const asset = await env.ASSETS.fetch(request);
+      // Tệp chưa có trong lúc đang cập nhật bản mới: không để trình duyệt nhớ lỗi 404 theo hạn một năm trong public/_headers.
+      return asset.status === 404 ? new Response("Không có tệp này.", { status: 404, headers: { "Cache-Control": "no-store" } }) : asset;
+    }
     const app = createApp({
       db: d1Database(env.DB),
       adminToken: env.ADMIN_TOKEN,
