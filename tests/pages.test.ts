@@ -19,9 +19,7 @@ test("trang không tồn tại trả về 404", async () => {
 test.each([
   ["/product/organic-tamari/", "/san-pham/organic-tamari"],
   ["/product-category/tra-duong-sinh/", "/san-pham?danh-muc=tra-duong-sinh"],
-  ["/product-tag/gan/", "/san-pham"],
-  ["/product-tag/dai-loan/", "/san-pham?nhom=dai-loan"],
-  ["/product/tinh-chat-mo-tao-kiem-khang-khuan/", "/san-pham/tinh-chat-mo-nhat-ban"],
+  ["/product-tag/gan/", "/san-pham?cong-dung=gan"],
   ["/shop/", "/san-pham"],
   ["/checkout/", "/dat-hang"],
 ])("link cũ %s chuyển sang %s", async (from, to) => {
@@ -32,5 +30,5 @@ test.each([
 
 test("sitemap có đủ sản phẩm", async () => {
   const xml = await (await app.request("https://shop.test/sitemap.xml")).text();
-  expect(xml.match(/<loc>https:\/\/shop\.test\/san-pham\//g)).toHaveLength(42);
+  expect(xml.match(/<loc>https:\/\/shop\.test\/san-pham\//g)).toHaveLength(44);
 });

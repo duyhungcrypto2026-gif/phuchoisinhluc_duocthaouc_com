@@ -1,7 +1,7 @@
 import { Link, NavLink, Outlet, ScrollRestoration } from "react-router";
 import { site } from "../../shared/site";
 import { useCart } from "../features/cart/cart-store";
-import { BagIcon, BookIcon, GridIcon, HomeIcon, PhoneIcon, SearchIcon } from "../shared/ui/icons";
+import { BagIcon, GridIcon, HomeIcon, PhoneIcon, SearchIcon } from "../shared/ui/icons";
 
 function CartBadge() {
   const { count } = useCart();
@@ -25,9 +25,6 @@ function Header() {
           <NavLink to="/san-pham" className={headerLink}>
             Sản phẩm
           </NavLink>
-          <NavLink to="/bai-viet" className={headerLink}>
-            Bài viết
-          </NavLink>
           <NavLink to="/lien-he" className={headerLink}>
             Liên hệ
           </NavLink>
@@ -50,7 +47,7 @@ const tabLink = ({ isActive }: { isActive: boolean }) => `flex h-tabbar flex-col
 
 function TabBar() {
   return (
-    <nav aria-label="Menu nhanh" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
+    <nav aria-label="Menu nhanh" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
       <NavLink to="/" className={tabLink}>
         <HomeIcon />
         Trang chủ
@@ -58,10 +55,6 @@ function TabBar() {
       <NavLink to="/san-pham" className={tabLink}>
         <GridIcon />
         Sản phẩm
-      </NavLink>
-      <NavLink to="/bai-viet" className={tabLink}>
-        <BookIcon />
-        Bài viết
       </NavLink>
       <NavLink to="/gio-hang" className={tabLink}>
         <span className="relative">

@@ -99,19 +99,4 @@ export const ORDER_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
   cancelled: [],
 };
 
-export const ARTICLE_TOPICS = {
-  "an-uong": "Ăn uống và nghỉ ngơi",
-  "nguyen-lieu": "Nguyên liệu và cách chọn mua",
-  "suc-khoe": "Kiến thức sức khỏe",
-} as const;
-export type ArticleTopic = keyof typeof ARTICLE_TOPICS;
-
-export type ArticleSummary = { slug: string; topic: ArticleTopic; title: string; summary: string; image?: string };
-export type Article = ArticleSummary & {
-  updatedAt: string;
-  /** Đoạn văn cách nhau một dòng trống; hỗ trợ "## " tiêu đề, "- " danh sách và **in đậm**. */
-  body: string;
-  sources: { name: string; url: string }[];
-};
-
 export type ApiError = { error: { code: string; message: string; fields?: Record<string, string> } };

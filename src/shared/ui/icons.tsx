@@ -13,7 +13,6 @@ const icon = (children: ReactNode) =>
 
 export const HomeIcon = icon(<path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z" />);
 export const GridIcon = icon(<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" />);
-export const BookIcon = icon(<path d="M12 6c-2-1.500-5-2-8-2v14c3 0 6 .5 8 2 2-1.500 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14" />);
 export const BagIcon = icon(<path d="M5 8h14l1 12H4zM8.5 8V7a3.5 3.5 0 0 1 7 0v1" />);
 export const PhoneIcon = icon(<path d="M5 3h4l2 5-2.500 1.500a12 12 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z" />);
 export const SearchIcon = icon(

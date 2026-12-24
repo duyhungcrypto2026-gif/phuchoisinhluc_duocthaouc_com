@@ -1,4 +1,4 @@
-import type { ApiError, Article, ArticleSummary, Category, CreateOrder, Order, OrderPage, OrderReceipt, OrderStatus, Product, ProductPage, ProductPatch, Tag } from "../../shared/contracts";
+import type { ApiError, Category, CreateOrder, Order, OrderPage, OrderReceipt, OrderStatus, Product, ProductPage, ProductPatch, Tag } from "../../shared/contracts";
 
 export class RequestError extends Error {
   constructor(
@@ -43,8 +43,6 @@ export const api = {
   tags: () => request<Tag[]>("/tags"),
   products: (query: Query) => request<ProductPage>(`/products${search(query)}`),
   product: (slug: string) => request<Product>(`/products/${encodeURIComponent(slug)}`),
-  articles: () => request<ArticleSummary[]>("/articles"),
-  article: (slug: string) => request<Article>(`/articles/${encodeURIComponent(slug)}`),
   createOrder: (order: CreateOrder) => request<OrderReceipt>("/orders", { method: "POST", body: order }),
 };
 
