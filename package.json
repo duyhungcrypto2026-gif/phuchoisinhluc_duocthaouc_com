@@ -15,7 +15,6 @@
     "check": "npm run typecheck && npm test && npm run build",
     "cf:migrate:local": "wrangler d1 migrations apply DB --local",
     "cf:dev": "npm run build && npm run cf:migrate:local && wrangler dev",
-    "deploy": "(wrangler d1 info DB || wrangler d1 create phuchoisinhluc --location apac) && wrangler d1 migrations apply DB --remote && wrangler deploy",
     "import:products": "tsx scripts/import-products.ts"
   },
   "dependencies": {

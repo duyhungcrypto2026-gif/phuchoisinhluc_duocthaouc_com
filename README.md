@@ -32,17 +32,33 @@ Dữ liệu trong AI Studio chỉ để thử và có thể mất khi môi trư�
 
 ## Triển khai lên Cloudflare
 
-Cloudflare tự build và deploy mỗi khi `main` có code mới (Workers Builds). Làm một lần trong Cloudflare:
+Làm một lần:
 
-1. Trong **Workers & Pages**, tạo Worker tên `phuchoisinhluc-duocthaouc-com` từ repo này. Tên phải trùng `name` trong `wrangler.jsonc`.
-2. Trong **Settings > Build** của Worker, đặt Build command là `npm run build` và Deploy command là `npm run deploy`.
-3. Thêm quyền **Account > D1 > Edit** cho API token mà bản build đang dùng. Token mặc định không có quyền này.
-4. Chạy lại bản build. Lệnh `npm run deploy` tự tạo cơ sở dữ liệu `phuchoisinhluc`, chạy các migration mới rồi mới deploy.
-5. Trong **Settings > Variables and Secrets**, thêm `ADMIN_TOKEN` loại **Secret** (ít nhất 16 ký tự) để mở trang `/quan-tri`.
+1. Đăng nhập và tạo hai cơ sở dữ liệu:
 
-Nếu bản mới có lỗi, mở **Deployments** của Worker và chọn quay lại bản trước. Việc này không hoàn tác thay đổi cơ sở dữ liệu.
+   ```bash
+   npx wrangler login
+   npx wrangler d1 create phuchoisinhluc-staging
+   npx wrangler d1 create phuchoisinhluc
+   ```
 
-GitHub Actions chạy kiểm tra riêng và không chặn Cloudflare deploy. Nên sửa trên nhánh, đợi kiểm tra đạt rồi mới gộp vào `main`.
+2. Chép hai `database_id` vào mục `staging` và `production` trong `wrangler.jsonc`, rồi commit.
+3. Trong Cloudflare, tạo API token từ mẫu **Edit Cloudflare Workers** và thêm quyền **D1: Edit**.
+4. Trên GitHub, vào Settings > Secrets and variables > Actions. Thêm secret `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` và biến `CLOUDFLARE_READY` có giá trị `true`.
+5. Chạy workflow **Pipeline** lần đầu, sau đó đặt mã quản trị cho từng môi trường:
+
+   ```bash
+   npx wrangler secret put ADMIN_TOKEN --env staging
+   npx wrangler secret put ADMIN_TOKEN --env production
+   ```
+
+Từ đó về sau:
+
+- Mỗi lần đẩy code lên `main`, GitHub kiểm tra rồi đưa lên **staging**.
+- Để đưa lên **production**, vào Actions > Pipeline > Run workflow và chọn `production`.
+- Nên bật **Required reviewers** cho môi trường `production` trong Settings > Environments.
+
+Nếu bản mới có lỗi, chạy `npx wrangler rollback --env production`. Lệnh này không hoàn tác thay đổi cơ sở dữ liệu.
 
 Thử bản Cloudflare ngay trên máy: chép `.dev.vars.example` thành `.dev.vars`, rồi chạy `npm run cf:dev`.
 
