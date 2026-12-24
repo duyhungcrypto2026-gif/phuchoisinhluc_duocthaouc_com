@@ -1,6 +1,7 @@
+import type { ArticleService } from "../modules/articles";
 import type { CatalogService } from "../modules/catalog";
 import { AppError } from "../kernel/errors";
-import { site } from "../../shared/site";
+import { home, site } from "../../shared/site";
 
 type PageMeta = { title: string; description: string; image?: string; noindex?: boolean; status: 200 | 404; jsonLd?: object };
 
@@ -8,15 +9,16 @@ const escape = (value: string) => value.replace(/&/g, "&amp;").replace(/"/g, "&q
 const shorten = (value: string) => (value.length > 160 ? `${value.slice(0, 157).trimEnd()}...` : value);
 const page = (title: string, extra: Partial<PageMeta> = {}): PageMeta => ({ title: `${title} | ${site.name}`, description: site.description, status: 200, ...extra });
 
-export async function resolveMeta(url: URL, catalog: CatalogService): Promise<PageMeta> {
+export async function resolveMeta(url: URL, catalog: CatalogService, articles: ArticleService): Promise<PageMeta> {
   const path = url.pathname.replace(/\/+$/, "") || "/";
-  if (path === "/") return { title: site.title, description: site.description, status: 200, image: "/images/hero-thuc-duong-hien-dai.webp" };
+  if (path === "/") return { title: site.title, description: site.description, status: 200, image: home.hero.image };
   if (path === "/san-pham") {
     const slug = url.searchParams.get("danh-muc");
     const category = slug ? (await catalog.listCategories()).find((item) => item.slug === slug) : undefined;
     return page(category?.name ?? "Sản phẩm", category ? { image: category.image } : {});
   }
   if (path === "/lien-he") return page("Liên hệ");
+  if (path === "/bai-viet") return page("Bài viết", { description: "Cách nấu ăn, chọn nguyên liệu và kiến thức sức khỏe có dẫn nguồn." });
   if (path === "/gio-hang") return page("Giỏ hàng", { noindex: true });
   if (path === "/dat-hang" || path === "/dat-hang/hoan-tat") return page("Đặt hàng", { noindex: true });
   if (path === "/quan-tri") return page("Quản trị", { noindex: true });
@@ -39,6 +41,15 @@ export async function resolveMeta(url: URL, catalog: CatalogService): Promise<Pa
       if (!(error instanceof AppError || error instanceof URIError)) throw error;
     }
   }
+  const articleSlug = /^\/bai-viet\/([^/]+)$/.exec(path)?.[1];
+  const article = articleSlug && (await articles.listArticles()).find((item) => item.slug === articleSlug);
+  if (article) {
+    return page(article.title, {
+      description: article.summary,
+      image: article.image,
+      jsonLd: { "@context": "https://schema.org", "@type": "Article", headline: article.title, description: article.summary, publisher: { "@type": "Organization", name: site.name } },
+    });
+  }
   return page("Không tìm thấy trang", { noindex: true, status: 404 });
 }
 
@@ -56,8 +67,8 @@ export function renderHead(template: string, meta: PageMeta, url: URL) {
   return template.replace("<!--head-->", () => tags);
 }
 
-export async function renderSitemap(origin: string, catalog: CatalogService) {
-  const paths = ["/", "/san-pham", "/lien-he"];
+export async function renderSitemap(origin: string, catalog: CatalogService, articles: ArticleService) {
+  const paths = ["/", "/san-pham", "/bai-viet", "/lien-he", ...(await articles.listArticles()).map((article) => `/bai-viet/${article.slug}`)];
   for (let current = 1; ; current += 1) {
     const { items, total, pageSize } = await catalog.findProducts({ page: current, pageSize: 50 });
     paths.push(...items.map((product) => `/san-pham/${encodeURIComponent(product.slug)}`));

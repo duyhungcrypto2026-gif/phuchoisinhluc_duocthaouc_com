@@ -64,10 +64,11 @@ Thử bản Cloudflare ngay trên máy: chép `.dev.vars.example` thành `.dev.v
 
 ## Sửa ở đâu
 
-- Hotline, link, tiêu đề, video: `shared/site.ts`
+- Hotline, link, tiêu đề, ảnh đầu trang chủ: `shared/site.ts`
+- Bài viết: `server/modules/articles/infrastructure/content/`, mỗi bài một tệp. Bài mới cần thêm vào `index.ts` cùng thư mục
 - Màu và phông chữ: phần `@theme` trong `src/index.css`
 - Giá, ẩn/hiện, sản phẩm nổi bật (xếp lên đầu): trang `/quan-tri`
 - Danh mục và sản phẩm mới: thêm tệp SQL mới trong `migrations/`
-- Lấy lại sản phẩm từ trang WordPress cũ: `npm run import:products` tạo một migration mới. Migration này ghi đè giá đã sửa trong trang quản trị.
+- Lấy sản phẩm từ trang WordPress cũ: `npm run import:products` tạo một migration mới. Sản phẩm đã có chỉ được cập nhật giá theo trang cũ, ghi đè giá đã sửa trong trang quản trị. Sản phẩm mới được nhập ở trạng thái ẩn; hãy viết lại mô tả theo `AGENTS.md` rồi mới bật bán.
 
 Cấu trúc mã và cách thêm module: [docs/kien-truc.md](docs/kien-truc.md).

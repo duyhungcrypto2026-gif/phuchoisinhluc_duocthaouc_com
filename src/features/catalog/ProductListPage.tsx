@@ -9,13 +9,13 @@ import { usePageTitle } from "../../shared/usePageTitle";
 import { ProductGrid } from "./ProductCard";
 import { categoriesQuery, tagsQuery } from "./queries";
 
-type Filter = "danh-muc" | "cong-dung" | "q";
+type Filter = "danh-muc" | "nhom" | "q";
 
 export function ProductListPage() {
   const [params, setParams] = useSearchParams();
   const { hash, key } = useLocation();
   const searchInput = useRef<HTMLInputElement>(null);
-  const filter = { category: params.get("danh-muc") ?? undefined, tag: params.get("cong-dung") ?? undefined, q: params.get("q") ?? undefined };
+  const filter = { category: params.get("danh-muc") ?? undefined, tag: params.get("nhom") ?? undefined, q: params.get("q") ?? undefined };
 
   const { data: categories = [] } = useQuery(categoriesQuery);
   const { data: tags = [] } = useQuery(tagsQuery);
@@ -61,7 +61,7 @@ export function ProductListPage() {
             <SearchIcon className="size-5" />
           </button>
         </form>
-        <select aria-label="Lọc theo nhóm" value={filter.tag ?? ""} onChange={(event) => update("cong-dung", event.target.value)} className="h-12 rounded-md border border-line bg-white px-3">
+        <select aria-label="Lọc theo nhóm" value={filter.tag ?? ""} onChange={(event) => update("nhom", event.target.value)} className="h-12 rounded-md border border-line bg-white px-3">
           <option value="">Mọi nhóm</option>
           {tags.map((tag) => (
             <option key={tag.slug} value={tag.slug}>

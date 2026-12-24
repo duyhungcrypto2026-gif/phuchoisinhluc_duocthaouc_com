@@ -5,6 +5,7 @@ import type { Product } from "../../../shared/contracts";
 import { site } from "../../../shared/site";
 import { button } from "../../shared/ui/button";
 import { ProductImage } from "../../shared/ui/ProductImage";
+import { RichText } from "../../shared/ui/RichText";
 import { LoadError, Loading } from "../../shared/ui/Status";
 import { usePageTitle } from "../../shared/usePageTitle";
 import { cartActions } from "../cart/cart-store";
@@ -80,7 +81,7 @@ function ProductDetail({ product }: { product: Product }) {
       {product.description && (
         <section className="mt-12 max-w-[42rem]">
           <h2 className="text-2xl">Thông tin sản phẩm</h2>
-          <Description text={product.description} />
+          <RichText text={product.description} />
         </section>
       )}
     </article>
@@ -103,29 +104,6 @@ function Gallery({ product }: { product: Product }) {
           ))}
         </ul>
       )}
-    </div>
-  );
-}
-
-function Description({ text }: { text: string }) {
-  return (
-    <div className="mt-4 space-y-4 text-lg leading-relaxed">
-      {text.split(/\n{2,}/).map((block, index) => {
-        const lines = block.split("\n");
-        if (lines.every((line) => line.startsWith("- ")))
-          return (
-            <ul key={index} className="list-disc space-y-1 pl-5">
-              {lines.map((line, position) => (
-                <li key={position}>{line.slice(2)}</li>
-              ))}
-            </ul>
-          );
-        return (
-          <p key={index} className="whitespace-pre-line">
-            {block}
-          </p>
-        );
-      })}
     </div>
   );
 }
