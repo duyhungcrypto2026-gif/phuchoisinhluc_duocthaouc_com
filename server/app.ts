@@ -64,7 +64,6 @@ export function createApp(platform: Platform) {
           defaultSrc: ["'self'"],
           imgSrc: ["'self'", "data:"],
           styleSrc: ["'self'", "'unsafe-inline'"],
-          frameSrc: ["https://www.youtube-nocookie.com"],
           objectSrc: ["'none'"],
           baseUri: ["'self'"],
           formAction: ["'self'"],

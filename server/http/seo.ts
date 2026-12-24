@@ -1,7 +1,7 @@
 import type { ArticleService } from "../modules/articles";
 import type { CatalogService } from "../modules/catalog";
 import { AppError } from "../kernel/errors";
-import { site } from "../../shared/site";
+import { home, site } from "../../shared/site";
 
 type PageMeta = { title: string; description: string; image?: string; noindex?: boolean; status: 200 | 404; jsonLd?: object };
 
@@ -11,7 +11,7 @@ const page = (title: string, extra: Partial<PageMeta> = {}): PageMeta => ({ titl
 
 export async function resolveMeta(url: URL, catalog: CatalogService, articles: ArticleService): Promise<PageMeta> {
   const path = url.pathname.replace(/\/+$/, "") || "/";
-  if (path === "/") return { title: site.title, description: site.description, status: 200, image: "/images/hero-thuc-duong-hien-dai.webp" };
+  if (path === "/") return { title: site.title, description: site.description, status: 200, image: home.hero.image };
   if (path === "/san-pham") {
     const slug = url.searchParams.get("danh-muc");
     const category = slug ? (await catalog.listCategories()).find((item) => item.slug === slug) : undefined;

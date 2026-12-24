@@ -3,11 +3,11 @@ import { mkdir, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { z } from "zod";
+import { RENAMED_PRODUCTS } from "../server/http/legacy-redirects";
 import { foldText } from "../server/kernel/text";
 
 const SOURCE = process.argv[2] ?? "https://phuchoisinhluc.vn";
 const IMAGE_WIDTHS = { large: 800, small: 400 };
-const EXCLUDED_TAGS = new Set(["ung-thu"]);
 
 const termSchema = z.object({ slug: z.string(), name: z.string() });
 const productsSchema = z.array(
@@ -18,7 +18,6 @@ const productsSchema = z.array(
     short_description: z.string(),
     description: z.string(),
     categories: z.array(termSchema),
-    tags: z.array(termSchema),
     attributes: z.array(z.object({ name: z.string(), has_variations: z.boolean(), terms: z.array(z.object({ name: z.string() })) })),
     images: z.array(z.object({ src: z.url(), srcset: z.string() })),
   }),
@@ -50,7 +49,6 @@ const toText = (html: string) =>
     .trim();
 
 const quote = (value: string | number | null) => (value === null ? "NULL" : typeof value === "number" ? String(value) : `'${value.replace(/'/g, "''")}'`);
-const capitalize = (value: string) => value.charAt(0).toLocaleUpperCase("vi") + value.slice(1);
 
 async function get(url: string) {
   const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
@@ -70,11 +68,6 @@ if (products.length === 100) throw new Error("Cửa hàng có từ 100 sản ph�
 const imageDir = path.resolve("public/images/products");
 await mkdir(imageDir, { recursive: true });
 const statements: string[] = [];
-const tags = new Map<string, string>();
-for (const product of products) for (const tag of product.tags) if (!EXCLUDED_TAGS.has(tag.slug)) tags.set(tag.slug, capitalize(decode(tag.name)));
-[...tags].sort(([, a], [, b]) => a.localeCompare(b, "vi")).forEach(([slug, name], position) => {
-  statements.push(`INSERT INTO tags (slug, name, position) VALUES (${quote(slug)}, ${quote(name)}, ${position}) ON CONFLICT (slug) DO UPDATE SET name = excluded.name, position = excluded.position;`);
-});
 
 async function saveImages(product: (typeof products)[number]) {
   const images: string[] = [];
@@ -93,8 +86,10 @@ async function saveImages(product: (typeof products)[number]) {
   return images;
 }
 
+/** Sản phẩm đã nhập có ảnh trong thư mục. Chỉ cập nhật giá, giữ nội dung đã duyệt. */
+const known = new Set(products.filter((product) => existsSync(path.join(imageDir, `${product.slug}-1.webp`))).map((product) => product.slug));
 const imagesOf = new Map<string, string[]>();
-const queue = [...products];
+const queue = products.filter((product) => !known.has(product.slug));
 await Promise.all(
   Array.from({ length: 4 }, async () => {
     for (let product = queue.shift(); product; product = queue.shift()) imagesOf.set(product.slug, await saveImages(product));
@@ -102,14 +97,19 @@ await Promise.all(
 );
 
 for (const product of products) {
-  const images = imagesOf.get(product.slug)!;
   const name = decode(product.name).replace(/\s+/g, " ").trim();
   const { price, regular_price: regular } = product.prices;
+  const compareAt = regular > price ? regular : null;
+  if (known.has(product.slug)) {
+    statements.push(`UPDATE products SET price = ${price}, compare_at_price = ${quote(compareAt)} WHERE slug = ${quote(RENAMED_PRODUCTS[product.slug] ?? product.slug)};`);
+    continue;
+  }
+  const images = imagesOf.get(product.slug)!;
   const values = [
     product.slug,
     name,
     price,
-    regular > price ? regular : null,
+    compareAt,
     JSON.stringify(images),
     [
       toText(product.short_description),
@@ -121,14 +121,12 @@ for (const product of products) {
       .join("\n"),
     toText(product.description),
     product.categories[0]?.slug ?? null,
-    foldText(`${name} ${product.categories.map((category) => decode(category.name)).join(" ")} ${product.tags.map((tag) => decode(tag.name)).join(" ")}`),
+    foldText(`${name} ${product.categories.map((category) => decode(category.name)).join(" ")}`),
   ];
   statements.push(
-    `INSERT INTO products (slug, name, price, compare_at_price, images, summary, description, category_slug, search_text) VALUES (${values.map(quote).join(", ")}) ON CONFLICT (slug) DO UPDATE SET name = excluded.name, price = excluded.price, compare_at_price = excluded.compare_at_price, images = excluded.images, summary = excluded.summary, description = excluded.description, category_slug = excluded.category_slug, search_text = excluded.search_text;`,
-    `DELETE FROM product_tags WHERE product_slug = ${quote(product.slug)};`,
-    ...product.tags.filter((tag) => tags.has(tag.slug)).map((tag) => `INSERT INTO product_tags (product_slug, tag_slug) VALUES (${quote(product.slug)}, ${quote(tag.slug)});`),
+    `INSERT INTO products (slug, name, price, compare_at_price, images, summary, description, category_slug, search_text, is_active) VALUES (${values.map(quote).join(", ")}, 0);`,
   );
-  console.log(name);
+  console.log(`Mới, đang ẩn chờ duyệt nội dung: ${name}`);
 }
 
 const last = Math.max(0, ...(await readdir("migrations")).map((name) => Number.parseInt(name, 10) || 0));

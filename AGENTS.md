@@ -8,5 +8,7 @@
 - Không ghi mật khẩu, token hay thông tin khách hàng vào mã hoặc log.
 - Giao diện viết cho màn hình 360px trước. Vùng chạm cao ít nhất 44px, chữ trong ô nhập ít nhất 16px.
 - Chữ trên giao diện bằng tiếng Việt. Không thêm lời hứa chữa bệnh.
+- Mô tả, tên và nhãn sản phẩm: chỉ nêu thành phần, xuất xứ, cách dùng, bảo quản và lưu ý an toàn. Không nêu công dụng với bệnh, không gợi ý sản phẩm thay thuốc. `tests/product-content.test.ts` kiểm tra luật này.
+- Hai sản phẩm nhân hạt mơ sống bị ẩn vì có thể gây ngộ độc xyanua. Không bật lại.
 - Bài viết: không gắn sản phẩm với bệnh, không dùng lời kể khỏi bệnh, tên hay hình ảnh bác sĩ và người bệnh. Mỗi bài có nguồn tham khảo và nhắc đi khám khi cần. Không khuyên ngừng thuốc.
 - Chạy `npm run check` trước khi kết thúc.

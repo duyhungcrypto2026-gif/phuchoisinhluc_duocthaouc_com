@@ -1,11 +1,22 @@
 import type { MiddlewareHandler } from "hono";
 import type { ArticleService } from "../modules/articles";
 
+/** Sản phẩm đã đổi địa chỉ: slug cũ trên WordPress → slug mới. */
+export const RENAMED_PRODUCTS: Record<string, string> = {
+  "tinh-chat-mo-tao-kiem-khang-khuan": "tinh-chat-mo-nhat-ban",
+};
+
+/** Nhãn cũ có trang tương ứng. Nhãn theo bệnh không còn, chuyển về trang sản phẩm. */
+const TAG_TARGETS: Record<string, string> = {
+  "dai-loan": "?nhom=dai-loan",
+  chao: "?nhom=an-lien",
+};
+
 const RULES: [RegExp, (slug: string) => string][] = [
   [/^\/shop(?:\/.*)?$/, () => "/san-pham"],
-  [/^\/product\/([^/]+)$/, (slug) => `/san-pham/${slug}`],
+  [/^\/product\/([^/]+)$/, (slug) => `/san-pham/${RENAMED_PRODUCTS[slug] ?? slug}`],
   [/^\/product-category\/(?:[^/]+\/)*([^/]+)$/, (slug) => `/san-pham?danh-muc=${slug}`],
-  [/^\/product-tag\/([^/]+)$/, (slug) => `/san-pham?cong-dung=${slug}`],
+  [/^\/product-tag\/([^/]+)$/, (slug) => `/san-pham${TAG_TARGETS[slug] ?? ""}`],
   [/^\/cart$/, () => "/gio-hang"],
   [/^\/checkout$/, () => "/dat-hang"],
   [/^\/(?:contact-us|contact-us-2|contact-us-3)$/, () => "/lien-he"],

@@ -15,11 +15,7 @@ export const site = {
 export const home = {
   hero: {
     title: "Kiến tạo sức khỏe, sắc đẹp và hạnh phúc",
-    image: "/images/hero-thuc-duong-hien-dai.webp",
-    imageAlt: "Thực dưỡng hiện đại: Lương Trùng Hưng và Lương y Trần Ngọc Tài",
+    image: "/images/hero-canh-rau-cu.webp",
+    imageAlt: "Tách canh rau củ nóng bên củ cải trắng, cà rốt, ngưu bàng và nấm đông cô",
   },
-  videos: [
-    { title: "Tăng cường sức đề kháng chống Virus", id: "jGoAGYvkQxs" },
-    { title: "Thảo Dược Phục Hồi Sinh Lực sau bệnh nan y", id: "qaHByVUgahk" },
-  ],
 };
