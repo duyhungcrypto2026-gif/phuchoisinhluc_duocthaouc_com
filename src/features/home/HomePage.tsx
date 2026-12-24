@@ -7,6 +7,8 @@ import { button } from "../../shared/ui/button";
 import { ProductImage } from "../../shared/ui/ProductImage";
 import { LoadError, Loading } from "../../shared/ui/Status";
 import { usePageTitle } from "../../shared/usePageTitle";
+import { ArticleCard } from "../articles/ArticleCard";
+import { articlesQuery } from "../articles/queries";
 import { ProductGrid } from "../catalog/ProductCard";
 import { categoriesQuery } from "../catalog/queries";
 
@@ -17,6 +19,7 @@ export function HomePage() {
       <Hero />
       <Categories />
       <Products />
+      <Articles />
       <Videos />
     </>
   );
@@ -81,6 +84,28 @@ function Products() {
         </Link>
       </div>
       <ProductGrid products={query.data.items} />
+    </section>
+  );
+}
+
+function Articles() {
+  const query = useQuery(articlesQuery);
+  if (!query.data?.length) return null;
+  return (
+    <section className="container-page mt-12 md:mt-20">
+      <div className="mb-5 flex items-center justify-between gap-4">
+        <h2 className="text-2xl md:text-3xl">Bài viết</h2>
+        <Link to="/bai-viet" className="flex min-h-11 shrink-0 items-center font-bold text-forest underline underline-offset-4">
+          Xem tất cả
+        </Link>
+      </div>
+      <ul className="grid gap-8 md:grid-cols-3">
+        {query.data.slice(0, 3).map((article) => (
+          <li key={article.slug}>
+            <ArticleCard article={article} />
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

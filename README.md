@@ -65,6 +65,7 @@ Thử bản Cloudflare ngay trên máy: chép `.dev.vars.example` thành `.dev.v
 ## Sửa ở đâu
 
 - Hotline, link, tiêu đề, video: `shared/site.ts`
+- Bài viết: `server/modules/articles/infrastructure/content/`, mỗi bài một tệp. Bài mới cần thêm vào `index.ts` cùng thư mục
 - Màu và phông chữ: phần `@theme` trong `src/index.css`
 - Giá, ẩn/hiện, sản phẩm nổi bật (xếp lên đầu): trang `/quan-tri`
 - Danh mục và sản phẩm mới: thêm tệp SQL mới trong `migrations/`

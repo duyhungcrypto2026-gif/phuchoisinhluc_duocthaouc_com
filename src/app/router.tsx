@@ -1,4 +1,6 @@
 import { createBrowserRouter, Link } from "react-router";
+import { ArticleListPage } from "../features/articles/ArticleListPage";
+import { ArticlePage } from "../features/articles/ArticlePage";
 import { CartPage } from "../features/cart/CartPage";
 import { ProductListPage } from "../features/catalog/ProductListPage";
 import { ProductPage } from "../features/catalog/ProductPage";
@@ -41,6 +43,8 @@ export const router = createBrowserRouter([
       { path: "/", Component: HomePage },
       { path: "/san-pham", Component: ProductListPage },
       { path: "/san-pham/:slug", Component: ProductPage },
+      { path: "/bai-viet", Component: ArticleListPage },
+      { path: "/bai-viet/:slug", Component: ArticlePage },
       { path: "/gio-hang", Component: CartPage },
       { path: "/dat-hang", Component: CheckoutPage },
       { path: "/dat-hang/hoan-tat", Component: OrderPlacedPage },

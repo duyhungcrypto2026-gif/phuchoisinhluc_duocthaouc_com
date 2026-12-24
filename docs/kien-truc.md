@@ -9,6 +9,7 @@ server/
   modules/
     catalog/            Danh mục, nhãn, sản phẩm
     orders/             Đặt hàng và xử lý đơn
+    articles/           Bài viết (nội dung nằm trong mã) và link bài cũ
   http/                 Đăng nhập quản trị, SEO, chuyển hướng link cũ
   platform/             Cloudflare (D1) và Node (SQLite)
   app.ts                Ghép các module thành ứng dụng

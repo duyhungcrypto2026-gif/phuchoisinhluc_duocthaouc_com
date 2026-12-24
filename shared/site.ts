@@ -8,6 +8,7 @@ export const site = {
   facebook: "https://www.facebook.com/phuchoisinhluc",
   youtube: "https://www.youtube.com/channel/UCg38zU2ttq_n-ujcjSCKW7g",
   brochure: "https://drive.google.com/file/d/1NdjYgmo9vV5CcR6HEtoZ9PfEc9ZnIo9F/view?usp=sharing",
+  articleNotice: "Bài viết cung cấp thông tin chung, không thay thế việc khám và chỉ định của bác sĩ. Không tự ngừng thuốc đang dùng.",
   healthNotice: "Sản phẩm này không phải là thuốc, không có tác dụng thay thế thuốc chữa bệnh.",
 };
 

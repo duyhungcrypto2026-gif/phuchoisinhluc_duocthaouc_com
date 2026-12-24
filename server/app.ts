@@ -7,6 +7,7 @@ import { legacyRedirects } from "./http/legacy-redirects";
 import { renderHead, renderSitemap, resolveMeta } from "./http/seo";
 import type { Database } from "./kernel/database";
 import { AppError, type ErrorCode } from "./kernel/errors";
+import { createArticlesModule } from "./modules/articles";
 import { createCatalogModule } from "./modules/catalog";
 import { createOrdersModule } from "./modules/orders";
 
@@ -37,6 +38,7 @@ export function createApp(platform: Platform) {
   };
 
   const catalog = createCatalogModule(platform.db);
+  const articles = createArticlesModule();
   const orders = createOrdersModule(platform.db, catalog.service, limitOrders);
 
   const admin = new Hono().use(adminAuth(platform.adminToken)).route("/", catalog.adminRoutes).route("/", orders.adminRoutes);
@@ -48,6 +50,7 @@ export function createApp(platform: Platform) {
     })
     .route("/", catalog.routes)
     .route("/", orders.routes)
+    .route("/", articles.routes)
     .route("/admin", admin)
     .all("*", () => {
       throw new AppError("not_found", "Không có địa chỉ API này.");
@@ -74,11 +77,11 @@ export function createApp(platform: Platform) {
 
   app.route("/api", api);
   app.get("/robots.txt", (c) => c.text(`User-agent: *\nDisallow: /api/\nDisallow: /quan-tri\nSitemap: ${new URL(c.req.url).origin}/sitemap.xml\n`));
-  app.get("/sitemap.xml", async (c) => c.body(await renderSitemap(new URL(c.req.url).origin, catalog.service), 200, { "Content-Type": "application/xml; charset=utf-8" }));
-  app.use(legacyRedirects);
+  app.get("/sitemap.xml", async (c) => c.body(await renderSitemap(new URL(c.req.url).origin, catalog.service, articles.service), 200, { "Content-Type": "application/xml; charset=utf-8" }));
+  app.use(legacyRedirects(articles.service));
   app.get("*", async (c) => {
     const url = new URL(c.req.url);
-    const [template, meta] = await Promise.all([platform.loadTemplate(url), resolveMeta(url, catalog.service)]);
+    const [template, meta] = await Promise.all([platform.loadTemplate(url), resolveMeta(url, catalog.service, articles.service)]);
     return c.html(renderHead(template, meta, url), meta.status, { "Cache-Control": "no-cache" });
   });
 
