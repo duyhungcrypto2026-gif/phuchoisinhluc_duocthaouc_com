@@ -17,7 +17,7 @@ export class AnthropicProvider implements AiProvider {
   }
 
   async listModels(task: AiTask) {
-    if (task === "draw") return [];
+    if (task !== "write") return [];
     return this.call(async () => (await this.client.models.list({ limit: 100 })).data.map((model) => ({ id: model.id, name: model.display_name })));
   }
 
@@ -37,6 +37,12 @@ export class AnthropicProvider implements AiProvider {
     const text = answer.content.map((block) => (block.type === "text" ? block.text : "")).join("");
     if (!text.trim() || answer.stop_reason === "max_tokens") throw emptyAnswer(NAME);
     return text;
+  }
+
+  readonly maxRedrawSize = 0;
+
+  redraw(): Promise<never> {
+    return this.draw();
   }
 
   async draw(): Promise<never> {

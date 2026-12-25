@@ -1,6 +1,6 @@
 import { ARTICLE_TOPICS } from "../../../../shared/constants";
 import type { ArticleIdea, ArticleTopic } from "../../../../shared/contracts";
-import type { AiMessage } from "../../../kernel/ai";
+import { ILLUSTRATION_STYLE, type AiMessage } from "../../../kernel/ai";
 import type { Source } from "./ports";
 
 const topicList = Object.entries(ARTICLE_TOPICS).map(([key, name]) => `${key}: ${name}`).join("\n");
@@ -79,7 +79,7 @@ export const ideasPrompt = (titles: string[], count: number): AiMessage[] => [
 ];
 
 export const illustrationPrompt = (description: string) =>
-  `${description.slice(0, 600)} Gouache still-life illustration, warm morning light, cream paper background, sage green, ochre and terracotta palette, soft shadows, simple composition. No people, no text, no letters, no logos, no pills.`;
+  `${description.slice(0, 600)} ${ILLUSTRATION_STYLE}`;
 
 export function parseIdeas(answer: string): { topic: ArticleTopic; title: string; searchTerm: string }[] {
   return answer.split("\n").flatMap((line) => {

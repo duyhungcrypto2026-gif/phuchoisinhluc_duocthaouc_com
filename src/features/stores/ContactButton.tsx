@@ -6,7 +6,7 @@ import { storesQuery } from "./queries";
 import { StoreList } from "./StoreList";
 
 /** Nút mở danh sách nơi bán ngay trên trang đang xem. */
-export function ContactButton({ label = "Liên hệ mua hàng", className = "" }: { label?: string; className?: string }) {
+export function ContactButton({ label = "Liên hệ mua hàng", className = "", onOpen }: { label?: string; className?: string; onOpen?(): void }) {
   const queryClient = useQueryClient();
   const dialog = useRef<HTMLDialogElement>(null);
   const headingId = useId();
@@ -15,6 +15,7 @@ export function ContactButton({ label = "Liên hệ mua hàng", className = "" }
   const show = () => {
     setOpen(true);
     dialog.current?.showModal();
+    onOpen?.();
   };
   return (
     <>

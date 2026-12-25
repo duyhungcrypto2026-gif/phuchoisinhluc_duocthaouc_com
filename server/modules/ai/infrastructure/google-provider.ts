@@ -1,5 +1,6 @@
 import type { AiTask } from "../../../../shared/contracts";
 import type { AiMessage, AiProvider } from "../../../kernel/ai";
+import type { ImageFile } from "../../../kernel/image";
 import { emptyAnswer, requestJson } from "./provider-errors";
 
 const NAME = "Google Gemini";
@@ -8,6 +9,7 @@ const MAX_TOKENS = 16_000;
 const NOT_WRITING = /image|tts|audio|live|embedding|robotics|computer-use|veo|lyria/;
 
 type Part = { text?: string; thought?: boolean; inlineData?: { mimeType?: string; data?: string } };
+const MAX_REDRAW_SIZE = 1024;
 type Answer = { candidates?: { finishReason?: string; content?: { parts?: Part[] } }[] };
 
 export class GoogleProvider implements AiProvider {
@@ -18,7 +20,7 @@ export class GoogleProvider implements AiProvider {
     return models
       .filter((model) => model.supportedGenerationMethods?.includes("generateContent"))
       .map((model) => ({ id: model.name.replace(/^models\//, ""), name: model.displayName ?? model.name }))
-      .filter(({ id }) => id.startsWith("gemini") && (task === "draw" ? id.includes("image") : !NOT_WRITING.test(id)));
+      .filter(({ id }) => id.startsWith("gemini") && (task !== "write" ? id.includes("image") : !NOT_WRITING.test(id)));
   }
 
   async write(model: string, messages: AiMessage[]) {
@@ -33,9 +35,19 @@ export class GoogleProvider implements AiProvider {
     return text;
   }
 
-  async draw(model: string, prompt: string) {
+  readonly maxRedrawSize = MAX_REDRAW_SIZE;
+
+  draw(model: string, prompt: string) {
+    return this.paint(model, [{ text: prompt }]);
+  }
+
+  redraw(model: string, prompt: string, { type, data }: ImageFile) {
+    return this.paint(model, [{ inlineData: { mimeType: type, data } }, { text: prompt }]);
+  }
+
+  private async paint(model: string, parts: Part[]): Promise<ImageFile> {
     const { candidates } = await this.call<Answer>(`/v1/models/${encodeURIComponent(model)}:generateContent`, {
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      contents: [{ role: "user", parts }],
       generationConfig: { responseModalities: ["TEXT", "IMAGE"], responseFormat: { image: { aspectRatio: "16:9", imageSize: "1K" } } },
     });
     const image = candidates?.[0]?.content?.parts?.find((part) => part.inlineData?.data && !part.thought)?.inlineData;

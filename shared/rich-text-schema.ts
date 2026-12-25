@@ -4,6 +4,8 @@ import { z } from "./zod";
 const MAX_LENGTH = 200_000;
 export const imagePathSchema = z.string().regex(/^\/(?:images|api\/media|api\/articles\/images)\/[\w./-]+$/, "Ảnh chưa đúng.");
 
+export const imageCreditSchema = z.object({ name: z.string().trim().min(1).max(150), url: z.url({ protocol: /^https$/ }).max(500) });
+
 const keysOf = <Key extends string>(record: Record<Key, string>) => Object.keys(record) as [Key, ...Key[]];
 /** Màu hoặc cỡ chữ ngoài bảng (thường do dán từ nơi khác) thì bỏ, không báo lỗi. */
 const oneOf = <Key extends string>(record: Record<Key, string>) => z.enum(keysOf(record)).nullish().catch(null);
@@ -45,7 +47,7 @@ const block: z.ZodType<RichNode> = z.lazy(() =>
     z.object({ type: z.literal("orderedList"), attrs: z.object({ start: z.number().int().min(0).max(9999).nullish() }).optional(), content: z.array(listItem) }),
     z.object({ type: z.literal("blockquote"), content: blocks }),
     z.object({ type: z.literal("horizontalRule") }),
-    z.object({ type: z.literal("image"), attrs: z.object({ src: imagePathSchema, alt: caption, title: caption }) }),
+    z.object({ type: z.literal("image"), attrs: z.object({ src: imagePathSchema, alt: caption, title: caption, credit: imageCreditSchema.nullish().catch(null) }) }),
     z.object({ type: z.literal("table"), content: z.array(z.object({ type: z.literal("tableRow"), content: z.array(cell) })) }),
     z.object({ type: z.literal("infographic"), attrs: z.object({ data: infographicSchema }) }),
   ]),

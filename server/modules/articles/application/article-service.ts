@@ -39,6 +39,6 @@ export class ArticleService {
     });
     return [...saved.values(), ...originals]
       .filter((article) => article.status === "published")
-      .map(({ slug, topic, title, summary, image, updatedAt, body, sources, aiWritten }) => ({ slug, topic, title, summary, image, updatedAt, body, sources, aiWritten, minutes: readingMinutes(body) }));
+      .map(({ slug, topic, title, summary, image, imageCredit, updatedAt, body, sources, aiWritten }) => ({ slug, topic, title, summary, image, imageCredit, updatedAt, body, sources, aiWritten, minutes: readingMinutes(body) }));
   }
 }

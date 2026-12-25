@@ -8,13 +8,14 @@ import { usePageTitle } from "../../shared/usePageTitle";
 import { AiPanel } from "./AiPanel";
 import { ArticlesPanel, articlesKey } from "./ArticlesPanel";
 import { IdeasPanel } from "./IdeasPanel";
+import { PhotoSettingsPanel } from "./PhotoSettingsPanel";
 import { OrdersPanel, REFRESH_MS } from "./OrdersPanel";
 import { ProductsPanel } from "./ProductsPanel";
 import { StoresPanel } from "./StoresPanel";
 
 const KEY = "phsl-admin-session";
-type Tab = "articles" | "ideas" | "ai" | "stores" | "products" | "orders";
-const CONTENT_TABS: [Tab, string][] = [["articles", "Bài viết"], ["products", "Sản phẩm"], ["ideas", "Tự viết bài"], ["ai", "Model AI"], ["stores", "Nơi bán"]];
+type Tab = "articles" | "ideas" | "ai" | "photos" | "stores" | "products" | "orders";
+const CONTENT_TABS: [Tab, string][] = [["articles", "Bài viết"], ["products", "Sản phẩm"], ["ideas", "Tự viết bài"], ["ai", "Model AI"], ["photos", "Kho ảnh"], ["stores", "Nơi bán"]];
 const TABS: [Tab, string][] = SHOP_ENABLED ? [["orders", "Đơn hàng"], ...CONTENT_TABS] : [...CONTENT_TABS, ["orders", "Đơn hàng cũ"]];
 
 export function AdminPage() {
@@ -95,6 +96,7 @@ export function AdminPage() {
       {tab === "stores" && <StoresPanel api={api} />}
       {tab === "products" && <ProductsPanel api={api} opened={product} onOpen={setProduct} />}
       {tab === "ai" && <AiPanel api={api} />}
+      {tab === "photos" && <PhotoSettingsPanel api={api} />}
       {tab === "orders" && <OrdersPanel api={api} />}
     </div>
   );

@@ -3,8 +3,8 @@ import { Info, List } from "lucide-react";
 import { useParams } from "react-router";
 import { ARTICLE_TOPICS } from "../../../shared/constants";
 import type { ArticleSummary } from "../../../shared/contracts";
-import { isAiImage } from "../../../shared/images";
 import { site } from "../../../shared/site";
+import { ImageCredit } from "../../shared/ui/ImageCredit";
 import { Breadcrumbs } from "../../shared/ui/PageHeader";
 import { headingId, headingsOf, RichText } from "../../shared/ui/RichText";
 import { SectionHeading } from "../../shared/ui/SectionHeading";
@@ -13,11 +13,14 @@ import { usePageTitle } from "../../shared/usePageTitle";
 import { ArticleGrid, ReadingTime } from "./ArticleCard";
 import { ArticleCover } from "./ArticleCover";
 import { articleQuery, articlesQuery } from "./queries";
+import { ClosingProducts, useSuggestedProducts } from "./SuggestedProducts";
 
 const formatDate = (date: string) => date.split("-").reverse().join("/");
 
 export function ArticlePage() {
-  const query = useQuery(articleQuery(useParams().slug!));
+  const slug = useParams().slug!;
+  const query = useQuery(articleQuery(slug));
+  const products = useSuggestedProducts(slug);
   usePageTitle(query.data?.title ?? "Bài viết");
   if (query.isPending) return <Loading />;
   if (query.isError) return <LoadError error={query.error} onRetry={query.refetch} />;
@@ -42,7 +45,7 @@ export function ArticlePage() {
         {article.image && (
           <figure className="mt-6">
             <ArticleCover article={article} sizes="(min-width: 768px) 45rem, 100vw" eager className="rounded-lg" />
-            {isAiImage(article.image) && <figcaption className="mt-2 text-sm text-muted">Ảnh minh hoạ do AI tạo.</figcaption>}
+            <ImageCredit src={article.image} credit={article.imageCredit} />
           </figure>
         )}
         <p className="mt-6 text-xl leading-relaxed">{article.summary}</p>
@@ -63,7 +66,8 @@ export function ArticlePage() {
             </ol>
           </nav>
         )}
-        <RichText text={article.body} />
+        <RichText text={article.body} insert={products.inline} />
+        <ClosingProducts article={slug} products={products.closing} />
         <p className="mt-8 flex gap-3 rounded-lg bg-mist px-5 py-4">
           <Info className="mt-0.5 size-5 shrink-0 text-forest" aria-hidden />
           <span>

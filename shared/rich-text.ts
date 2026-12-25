@@ -23,6 +23,8 @@ export type RichNode = {
     src?: string;
     alt?: string | null;
     title?: string | null;
+    /** Nguồn của ảnh lấy từ kho ảnh miễn phí. */
+    credit?: { name: string; url: string } | null;
     colspan?: number;
     rowspan?: number;
     data?: InfographicData;
@@ -98,6 +100,19 @@ export function walk(nodes: RichNode[], visit: (node: RichNode) => void) {
     visit(node);
     if (node.content) walk(node.content, visit);
   }
+}
+
+const isSection = (node: RichNode) => node.type === "heading" && node.attrs?.level !== 3;
+
+/** Đặt ảnh sau đoạn đầu của mục có tiêu đề cho trước. Ảnh lấy từ kho ảnh đã có trong mục đó thì được thay. Không còn mục đó thì đặt ở cuối bài. */
+export function placeImage(value: string, inSection: (heading: string) => boolean, image: RichNode): string {
+  const { content } = toRichDoc(value);
+  const start = content.findIndex((node) => isSection(node) && inSection(nodeText(node)));
+  if (start < 0) return JSON.stringify({ type: "doc", content: [...content, image] } satisfies RichDoc);
+  const next = content.findIndex((node, index) => index > start && isSection(node));
+  const end = next < 0 ? content.length : next;
+  const old = content.findIndex((node, index) => index > start && index < end && node.type === "image" && node.attrs?.credit);
+  return JSON.stringify({ type: "doc", content: old < 0 ? content.toSpliced(Math.min(start + 2, end), 0, image) : content.with(old, image) } satisfies RichDoc);
 }
 
 export function linksOf(value: string): string[] {

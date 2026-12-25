@@ -9,6 +9,7 @@ export const queryKeys = {
   stores: ["stores"],
   articles: ["articles"],
   article: (slug: string) => ["article", slug],
+  articleProducts: (slug: string) => ["article", slug, "products"],
   homeProducts: ["products", "home"],
   productList: (filter: ProductListFilter) => ["products", "list", filter],
   product: (slug: string) => ["product", slug],

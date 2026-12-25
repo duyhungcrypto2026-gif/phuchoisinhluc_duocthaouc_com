@@ -9,12 +9,12 @@ const MAX_INLINE = 1400;
 const FRAMES = { cover: { width: 1200, height: 675, fit: Math.max }, product: { width: 1000, height: 1000, fit: Math.min } };
 
 /** Thu nhỏ và nén ngay trên máy người dùng, để ảnh nhẹ và không mang theo vị trí chụp. */
-async function prepareImage(file: Blob, shape: ImageShape): Promise<ImageUpload> {
+async function prepareImage(file: Blob, shape: ImageShape, maxInline = MAX_INLINE): Promise<ImageUpload> {
   const picture = await createImageBitmap(file).catch(() => {
     throw new Error("Không đọc được ảnh này. Hãy chọn ảnh JPG, PNG hoặc WebP.");
   });
   const frame = shape === "inline" ? null : FRAMES[shape];
-  const scale = frame ? frame.fit(frame.width / picture.width, frame.height / picture.height) : Math.min(1, MAX_INLINE / Math.max(picture.width, picture.height));
+  const scale = frame ? frame.fit(frame.width / picture.width, frame.height / picture.height) : Math.min(1, maxInline / Math.max(picture.width, picture.height));
   const [width, height] = [picture.width * scale, picture.height * scale];
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(frame?.width ?? width);
@@ -29,6 +29,9 @@ async function prepareImage(file: Blob, shape: ImageShape): Promise<ImageUpload>
   const url = webp.startsWith("data:image/webp") ? webp : canvas.toDataURL("image/jpeg", QUALITY);
   return { type: url.startsWith("data:image/webp") ? "image/webp" : "image/jpeg", data: url.slice(url.indexOf(",") + 1) };
 }
+
+/** Bản thu nhỏ để gửi cho AI. */
+export const shrinkImage = (file: Blob, maxSize: number) => prepareImage(file, "inline", maxSize);
 
 export const uploadFile = async (api: AdminApi, file: Blob, shape: ImageShape) => (await api.uploadImage(await prepareImage(file, shape))).image;
 

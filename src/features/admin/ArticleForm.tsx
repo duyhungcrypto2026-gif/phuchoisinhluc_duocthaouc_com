@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import type { ArticleInput, ArticleStatus, ManagedArticle } from "../../../shared/contracts";
+import type { ArticlePhotoSlot, ArticleInput, ArticleStatus, ManagedArticle } from "../../../shared/contracts";
+import { placeImage } from "../../../shared/rich-text";
+import { slugify } from "../../../shared/text";
 import { RequestError, type AdminApi } from "../../shared/api";
 import { button } from "../../shared/ui/button";
 import { Field } from "../../shared/ui/Field";
@@ -9,6 +11,8 @@ import { ArticleCover } from "../articles/ArticleCover";
 import { ideasKey } from "./IdeasPanel";
 import { ImageAdder } from "./ImageAdder";
 import { LazyEditor } from "./LazyEditor";
+import { COVER_SLOT, PhotosPanel, type PickedImage } from "./PhotosPanel";
+import { ProductPicksPanel } from "./ProductPicksPanel";
 import { TextArea } from "./TextArea";
 import { TopicSelect } from "./TopicSelect";
 import { DISCARD_QUESTION, useUnsavedWarning } from "./useUnsavedWarning";
@@ -19,13 +23,25 @@ const EMPTY: Draft = { topic: "an-uong", title: "", summary: "", body: "", sourc
 /** onClose nhận câu báo kết quả khi đã lưu hoặc xoá. */
 export function ArticleForm({ api, article, onClose }: { api: AdminApi; article?: ManagedArticle; onClose(result?: string): void }) {
   const queryClient = useQueryClient();
-  const [draft, setDraft] = useState<Draft>(() => (article ? { topic: article.topic, title: article.title, summary: article.summary, body: article.body, image: article.image, sources: article.sources } : EMPTY));
+  const [draft, setDraft] = useState<Draft>(() => (article ? { topic: article.topic, title: article.title, summary: article.summary, body: article.body, image: article.image, imageCredit: article.imageCredit, sources: article.sources } : EMPTY));
   const [changed, setChanged] = useState(false);
   const [preview, setPreview] = useState(false);
   const [uploading, setUploading] = useState(false);
+  /** Tăng lên khi ảnh được chèn từ bên ngoài, để trình soạn thảo đọc lại nội dung. */
+  const [bodyVersion, setBodyVersion] = useState(0);
+  const [placed, setPlaced] = useState("");
   const change = (patch: Partial<Draft>) => {
     setDraft((current) => ({ ...current, ...patch }));
     setChanged(true);
+  };
+
+  const pickPhoto = ({ key, label }: ArticlePhotoSlot, { src, credit }: PickedImage) => {
+    if (key === COVER_SLOT) change({ image: src, imageCredit: credit });
+    else {
+      change({ body: placeImage(draft.body, (heading) => slugify(heading) === key, { type: "image", attrs: { src, alt: label, title: null, credit } }) });
+      setBodyVersion((version) => version + 1);
+    }
+    setPlaced(`Đã đặt ảnh vào ${key === COVER_SLOT ? "đầu bài" : `mục "${label}"`}. Bấm ${published ? "Lưu thay đổi" : "Lưu nháp hoặc Đăng bài"} để giữ lại.`);
   };
 
   useUnsavedWarning(changed);
@@ -82,8 +98,21 @@ export function ArticleForm({ api, article, onClose }: { api: AdminApi; article?
           <Field name="title" label="Tiêu đề" maxLength={120} value={draft.title} onChange={(event) => change({ title: event.target.value })} error={fields.title} />
           <TopicSelect id="topic" value={draft.topic} onChange={(event) => change({ topic: event.target.value as Draft["topic"] })} />
           <TextArea name="summary" label="Tóm tắt" rows={3} maxLength={300} value={draft.summary} onChange={(event) => change({ summary: event.target.value })} error={fields.summary} />
-          <ImagePicker api={api} draft={draft} onChange={(image) => change({ image })} />
-          <LazyEditor id="body" label="Nội dung" api={api} value={draft.body} error={fields.body} onChange={(body) => change({ body })} onBusy={setUploading} />
+          <ImagePicker api={api} draft={draft} onChange={(image) => change({ image, imageCredit: undefined })} />
+          <LazyEditor key={bodyVersion} id="body" label="Nội dung" api={api} value={draft.body} error={fields.body} onChange={(body) => change({ body })} onBusy={setUploading} />
+          {article ? (
+            <>
+              <PhotosPanel api={api} slug={article.slug} onPick={pickPhoto} />
+              {placed && (
+                <p role="status" className="rounded-md bg-mist px-4 py-3">
+                  {placed}
+                </p>
+              )}
+              <ProductPicksPanel api={api} slug={article.slug} />
+            </>
+          ) : (
+            <p className="text-muted">Lưu nháp rồi mở lại bài để tìm ảnh miễn phí và chọn sản phẩm gợi ý.</p>
+          )}
           <Sources sources={draft.sources} fields={fields} onChange={(sources) => change({ sources })} />
         </>
       )}

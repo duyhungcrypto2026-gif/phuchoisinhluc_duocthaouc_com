@@ -1,4 +1,4 @@
-import type { AdminSignIn, AiChoice, AiChoices, AiModel, AiProviderId, AiSettings, AiTask, AiTestResult, ApiError, Article, ArticleIdeaInput, ArticleInput, ArticleQueue, ArticleSummary, Category, CreateOrder, ImageUpload, ManagedArticle, Order, OrderPage, OrderLookup, OrderReceipt, OrderStatus, OrderTracking, Product, ProductInput, ProductPage, ProductPatch, PublicProduct, PublicProductPage, PublicProductSummary, Store, StoreInput, Tag, WritingSettings } from "../../shared/contracts";
+import type { ArticlePhotos, ArticleProducts, PhotoProviderId, PhotoSearch, PhotoSettings, ContactClicks, ManagedProductPicks, ProductPicks, AdminSignIn, AiChoice, AiChoices, AiModel, AiProviderId, AiSettings, AiTask, AiTestResult, ApiError, Article, ArticleIdeaInput, ArticleInput, ArticleQueue, ArticleSummary, Category, CreateOrder, ImageUpload, ManagedArticle, Order, OrderPage, OrderLookup, OrderReceipt, OrderStatus, OrderTracking, Product, ProductInput, ProductPage, ProductPatch, PublicProduct, PublicProductPage, PublicProductSummary, Store, StoreInput, Tag, WritingSettings } from "../../shared/contracts";
 
 export class RequestError extends Error {
   constructor(
@@ -50,6 +50,9 @@ export const api = {
   stores: () => request<Store[]>("/stores"),
   articles: () => request<ArticleSummary[]>("/articles"),
   article: (slug: string) => request<Article>(`/articles/${encodeURIComponent(slug)}`),
+  articleProducts: (slug: string) => request<ArticleProducts>(`/articles/${encodeURIComponent(slug)}/products`),
+  /** Chỉ để thống kê: không chờ kết quả và không báo lỗi cho khách. */
+  countContactClick: (article: string, product: string) => void request(`/articles/${encodeURIComponent(article)}/products/${encodeURIComponent(product)}/clicks`, { method: "POST" }).catch(() => undefined),
   createOrder: (order: CreateOrder) => request<OrderReceipt>("/orders", { method: "POST", body: order }),
   trackOrder: (lookup: OrderLookup) => request<OrderTracking>("/orders/lookup", { method: "POST", body: lookup }),
 };
@@ -85,6 +88,20 @@ export const adminApi = (token: string, onExpired: () => void) => {
     addArticle: (article: ArticleInput) => call<ManagedArticle>("/articles", { method: "POST", body: article }),
     updateArticle: (slug: string, article: ArticleInput) => call<ManagedArticle>(`/articles/${encodeURIComponent(slug)}`, { method: "PUT", body: article }),
     removeArticle: (slug: string) => call<null>(`/articles/${encodeURIComponent(slug)}`, { method: "DELETE" }),
+    articleProducts: (slug: string) => call<ManagedProductPicks>(`/articles/${encodeURIComponent(slug)}/products`),
+    saveArticleProducts: (slug: string, picks: ProductPicks) => call<ManagedProductPicks>(`/articles/${encodeURIComponent(slug)}/products`, { method: "PUT", body: picks }),
+    suggestArticleProducts: (slug: string) => call<{ slugs: string[] }>(`/articles/${encodeURIComponent(slug)}/products/suggest`, { method: "POST" }),
+    articlePhotos: (slug: string) => call<ArticlePhotos>(`/articles/${encodeURIComponent(slug)}/photos`),
+    searchPhotos: (slug: string, search: PhotoSearch) => call<ArticlePhotos & { notice: string }>(`/articles/${encodeURIComponent(slug)}/photos`, { method: "POST", body: search }),
+    photoFile: (id: string) => call<Blob>(`/photos/${id}/file`),
+    redesignPhoto: (id: string, image: ImageUpload) => call<ArticlePhotos>(`/photos/${id}/redesign`, { method: "POST", body: image }),
+    photoSettings: () => call<PhotoSettings>("/photo-settings"),
+    setPhotoKey: (provider: PhotoProviderId, key: string) => call<PhotoSettings>(`/photo-settings/keys/${provider}`, { method: "PUT", body: { key } }),
+    removePhotoKey: (provider: PhotoProviderId) => call<PhotoSettings>(`/photo-settings/keys/${provider}`, { method: "DELETE" }),
+    createDriveScript: (folder: string) => call<{ script: string }>("/photo-settings/drive/script", { method: "POST", body: { folder } }),
+    connectDrive: (url: string) => call<PhotoSettings>("/photo-settings/drive", { method: "PUT", body: { url } }),
+    removeDrive: () => call<PhotoSettings>("/photo-settings/drive", { method: "DELETE" }),
+    contactClicks: () => call<ContactClicks>("/contact-clicks"),
     uploadImage: (image: ImageUpload) => call<{ image: string }>("/media", { method: "POST", body: image }),
     readImageLink: (url: string) => call<Blob>("/media/from-link", { method: "POST", body: { url } }),
     drawImage: (description: string) => call<{ image: string }>("/article-images/draw", { method: "POST", body: { description } }),

@@ -8,6 +8,7 @@ import { button } from "../../shared/ui/button";
 import { LoadError, Loading } from "../../shared/ui/Status";
 import { ArticleCover } from "../articles/ArticleCover";
 import { ArticleForm } from "./ArticleForm";
+import { ContactClicksPanel } from "./ContactClicksPanel";
 
 export const NEW_ARTICLE = "";
 export const articlesKey = ["admin", "articles"];
@@ -68,6 +69,7 @@ export function ArticlesPanel({ api, opened, onOpen }: Props) {
           ))}
         </select>
       </div>
+      <ContactClicksPanel api={api} />
       <ul className="mt-5 divide-y divide-line border-y border-line">
         {shown.map((item) => (
           <li key={item.slug}>

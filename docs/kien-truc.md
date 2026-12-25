@@ -12,6 +12,8 @@ server/
     stores/             Danh sách nơi bán
     media/              Kho ảnh tải lên, lấy ảnh từ link, dọn ảnh không dùng
     ai/                 Chọn model, khoá API đã mã hoá, các nhà cung cấp AI
+    suggestions/        Gợi ý sản phẩm trong bài viết, đếm lượt bấm Xem nơi bán
+    photos/             Tìm ảnh miễn phí cho bài, lưu Google Drive, AI thiết kế lại ảnh
     articles/           Bài viết gốc trong mã, bài thêm hoặc sửa trong D1, tự viết bài, link bài cũ
   http/                 Đăng nhập quản trị, SEO, chuyển hướng link cũ
   platform/             Cloudflare (D1, Workers AI, lịch chạy) và Node (SQLite)
@@ -42,6 +44,14 @@ Module `orders` cần giá sản phẩm nên tự khai báo cổng `ProductPrice
 ## Tự viết bài
 
 `ArticleWriter` nhận chủ đề từ `IdeaRepository`, đọc nguồn qua `SourceReader`, gọi cổng `Ai` trong `kernel/ai.ts`, kiểm tra bằng `domain/content-rules.ts`, vẽ ảnh vào kho `ImageStore`, rồi lưu qua `ArticleEditor`. Mặc định là bản nháp; chế độ Tự động đăng chỉ đăng bài đạt mọi kiểm tra. `ArticleEditor` chặn đăng khi bài còn phạm luật nội dung, dù do người hay AI viết. Model lấy từ module `ai`. Thêm nhà cung cấp: viết một hiện thực của `AiProvider` trong `server/modules/ai/infrastructure/`, khai báo trong `index.ts`, `aiProviderSchema` và `AiPanel.tsx`. Lịch chạy gọi `runSchedule` trong `app.ts`.
+
+## Gợi ý sản phẩm
+
+`suggestions/domain/rules.ts` nối bài với sản phẩm qua danh sách nguyên liệu, và giữ các luật cứng áp dụng cả khi người quản trị hay AI chọn. Kết quả là danh sách sản phẩm và vị trí khối trong thân bài; `ArticlePage` chèn thẻ khi hiển thị, nên thân bài không chứa sản phẩm. Module nhận bài và sản phẩm qua cổng `ArticleSource`, `ProductSource`, nối trong `app.ts`.
+
+## Kho ảnh
+
+`PhotoService` chia bài thành các vị trí (ảnh đầu bài và tối đa 3 mục), nhờ AI đặt từ khoá, tìm qua `PhotoLibrary`, rồi gọi cổng `Drive`. Hiện thực `apps-script-drive.ts` gọi đoạn mã trong `drive-script.ts` mà chủ trang tự cài ở Google Apps Script. Đổi đoạn mã đó thì chủ trang phải tạo và triển khai lại. D1 chỉ giữ bản xem trước và nguồn ảnh; ảnh được chọn mới chép vào kho `media`. `ArticleWriter` gọi `searchForNewArticle` sau mỗi bài AI viết.
 
 ## Nội dung soạn thảo
 

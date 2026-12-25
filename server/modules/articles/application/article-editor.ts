@@ -22,6 +22,13 @@ export class ArticleEditor {
     ];
   }
 
+  /** Cả bài nháp lẫn bài đang hiện. */
+  async get(slug: string): Promise<ManagedArticle> {
+    const found = (await this.list()).find((article) => article.slug === slug);
+    if (!found) throw new AppError("not_found", "Không tìm thấy bài viết này.");
+    return found;
+  }
+
   async create(input: ArticleInput, extra: Partial<Pick<SavedArticle, "aiWritten" | "notes">> = {}): Promise<ManagedArticle> {
     const base = slugify(input.title) || "bai-viet";
     const taken = new Set((await this.list()).map((article) => article.slug));
@@ -31,8 +38,7 @@ export class ArticleEditor {
   }
 
   async update(slug: string, input: ArticleInput): Promise<ManagedArticle> {
-    const current = (await this.list()).find((article) => article.slug === slug);
-    if (!current) throw new AppError("not_found", "Không tìm thấy bài viết này.");
+    const current = await this.get(slug);
     const saved = await this.repository.findSaved(slug);
     return this.write(
       {

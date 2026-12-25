@@ -1,7 +1,7 @@
-import type { CSSProperties, ReactNode } from "react";
-import { isAiImage } from "../../../shared/images";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { isSafeHref, nodeText, toRichDoc, type Mark, type RichNode } from "../../../shared/rich-text";
 import { slugify } from "../../../shared/text";
+import { ImageCredit } from "./ImageCredit";
 import { Infographic } from "./Infographic";
 
 export const headingsOf = (text: string) => toRichDoc(text).content.filter((node) => node.type === "heading" && node.attrs?.level !== 3).map(nodeText).filter(Boolean);
@@ -78,7 +78,7 @@ function Node({ node }: { node: RichNode }): ReactNode {
       return attrs?.src ? (
         <figure>
           <img src={attrs.src} alt={attrs.alt ?? ""} loading="lazy" decoding="async" className="mx-auto max-h-[80vh] max-w-full rounded-lg" />
-          <Caption text={attrs.title} byAi={isAiImage(attrs.src)} />
+          <ImageCredit src={attrs.src} text={attrs.title} credit={attrs.credit} />
         </figure>
       ) : null;
     case "table":
@@ -107,17 +107,15 @@ function Node({ node }: { node: RichNode }): ReactNode {
   }
 }
 
-function Caption({ text, byAi }: { text?: string | null; byAi: boolean }) {
-  const caption = [text, byAi && "Ảnh minh hoạ do AI tạo."].filter(Boolean).join(" · ");
-  return caption && <figcaption className="mt-2 text-center text-sm text-muted">{caption}</figcaption>;
-}
-
 /** Hiện nội dung đã lưu. Mọi thứ đi qua React nên không có HTML lạ nào lọt vào trang. */
-export function RichText({ text }: { text: string }) {
+export function RichText({ text, insert }: { text: string; /** Thành phần chèn trước khối thứ "at". */ insert?: { at: number; node: ReactNode } }) {
   return (
     <div className="mt-4 space-y-4 text-lg leading-relaxed">
       {toRichDoc(text).content.map((node, index) => (
-        <Node key={index} node={node} />
+        <Fragment key={index}>
+          {insert?.at === index && insert.node}
+          <Node node={node} />
+        </Fragment>
       ))}
     </div>
   );

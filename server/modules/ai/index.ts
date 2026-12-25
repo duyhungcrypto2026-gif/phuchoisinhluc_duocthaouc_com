@@ -2,7 +2,7 @@ import type { AiProvider } from "../../kernel/ai";
 import type { Database } from "../../kernel/database";
 import { AiService } from "./application/ai-service";
 import { aiAdminRoutes } from "./http/routes";
-import { AesSecretBox } from "./infrastructure/aes-secret-box";
+import { AesSecretBox } from "../../kernel/secret-box";
 import { AnthropicProvider } from "./infrastructure/anthropic-provider";
 import { GoogleProvider } from "./infrastructure/google-provider";
 import { OpenAiProvider } from "./infrastructure/openai-provider";

@@ -1,6 +1,12 @@
-import { AppError } from "../../../kernel/errors";
-import { decodeBase64, encodeBase64 } from "../../../kernel/image";
-import type { SecretBox } from "../application/ports";
+import { AppError } from "./errors";
+import { decodeBase64, encodeBase64 } from "./image";
+
+/** Mã hoá khoá API trước khi lưu. */
+export interface SecretBox {
+  lock(text: string): Promise<string>;
+  /** Trả về null khi không mở được, thường vì ADMIN_TOKEN đã đổi. */
+  open(sealed: string): Promise<string | null>;
+}
 
 const IV_BYTES = 12;
 const encoder = new TextEncoder();

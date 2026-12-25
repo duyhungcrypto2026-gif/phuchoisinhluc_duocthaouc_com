@@ -11,10 +11,10 @@ import { WebSourceReader } from "./infrastructure/web-source-reader";
 
 export type { ArticleService };
 
-export function createArticlesModule(db: Database, images: ImageStore, connectAi: () => Promise<Ai | undefined>) {
+export function createArticlesModule(db: Database, images: ImageStore, connectAi: () => Promise<Ai | undefined>, onWritten?: (slug: string) => Promise<void>) {
   const repository = new SqlArticleRepository(db);
   const service = new ArticleService(repository);
   const editor = new ArticleEditor(repository);
-  const writer = new ArticleWriter(new SqlIdeaRepository(db), editor, new WebSourceReader(), images, connectAi);
-  return { service, writer, routes: articleRoutes(service), adminRoutes: articleAdminRoutes(editor, writer) };
+  const writer = new ArticleWriter(new SqlIdeaRepository(db), editor, new WebSourceReader(), images, connectAi, onWritten);
+  return { service, editor, writer, routes: articleRoutes(service), adminRoutes: articleAdminRoutes(editor, writer) };
 }

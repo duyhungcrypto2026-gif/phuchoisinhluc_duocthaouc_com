@@ -21,6 +21,8 @@ export class ArticleWriter {
     private readonly sources: SourceReader,
     private readonly images: ImageStore,
     private readonly connect: () => Promise<Ai | undefined>,
+    /** Việc làm thêm khi có bài mới, ví dụ tìm ảnh. Không được ném lỗi. */
+    private readonly onWritten: (slug: string) => Promise<void> = async () => undefined,
   ) {}
 
   async queue(): Promise<ArticleQueue> {
@@ -109,6 +111,7 @@ export class ArticleWriter {
         },
       );
       await this.ideas.remove(idea.id);
+      await this.onWritten(article.slug);
       return article;
     } catch (error) {
       await this.ideas.fail(idea.id, error instanceof AppError ? error.message : "Có lỗi khi viết bài. Hãy thử lại.");

@@ -1,6 +1,7 @@
 import path from "node:path";
 import { afterEach, expect, test, vi } from "vitest";
 import type { AiChoices, AiModel, AiSettings, ArticleQueue } from "../shared/contracts";
+import { workersAi } from "../server/platform/cloudflare/workers-ai";
 import { openSqlite } from "../server/platform/node/sqlite-database";
 import { ADMIN_TOKEN, adminHeaders, createTestApp, json } from "./helpers";
 
@@ -9,7 +10,7 @@ const PNG = `iVBOR${"A".repeat(20)}`;
 type App = ReturnType<typeof createTestApp>;
 const send = (app: App, route: string, method = "GET", data?: unknown) => app.request(`/api/admin${route}`, data === undefined ? { method, headers: adminHeaders } : json(data, adminHeaders, method));
 const read = async <Result>(response: Response | Promise<Response>) => (await (await response).json()) as Result;
-const google: AiChoices = { write: { provider: "google", model: "gemini-3.8-flash" }, draw: { provider: "google", model: "gemini-3.1-flash-image" } };
+const google: AiChoices = { write: { provider: "google", model: "gemini-3.8-flash" }, draw: { provider: "google", model: "gemini-3.1-flash-image" }, redraw: { provider: "google", model: "gemini-3.1-flash-image" } };
 const mockFetch = (answer: (url: string, init: RequestInit) => unknown, status = 200) => {
   const mock = vi.fn(async (input: string | URL | Request, init: RequestInit = {}) => Response.json(answer(String(input instanceof Request ? input.url : input), init), { status }));
   vi.stubGlobal("fetch", mock);
@@ -95,4 +96,24 @@ test("báo lỗi dễ hiểu và không làm lộ khoá khi nhà cung cấp từ
   expect(text).toContain("không nhận khoá API");
   expect(text).not.toContain(KEY);
   expect((await send(app, "/ai/test/write", "POST", { provider: "google", model: "gemini-3.8-flash" })).status).toBe(503);
+});
+
+test("lựa chọn model lưu từ bản cũ vẫn giữ nguyên, phần thiết kế lại ảnh dùng mặc định", async () => {
+  const db = openSqlite(":memory:", path.resolve("migrations"));
+  const { redraw: _, ...old } = google;
+  await db.batch([{ sql: "INSERT INTO ai_settings (key, value) VALUES ('choices', ?)", params: [JSON.stringify(old)] }]);
+  const { choices } = await read<AiSettings>(send(createTestApp({ db }), "/ai"));
+  expect(choices).toEqual({ ...old, redraw: { provider: "cloudflare", model: "@cf/black-forest-labs/flux-2-klein-4b" } });
+});
+
+test("Cloudflare nhận ảnh gốc khi thiết kế lại, và chỉ với model sửa được ảnh", async () => {
+  const run = vi.fn(async (_model: string, _input: Record<string, unknown>) => ({ image: PNG }));
+  const ai = workersAi({ run, models: async () => [{ name: "@cf/black-forest-labs/flux-1-schnell" }, { name: "@cf/black-forest-labs/flux-2-klein-4b" }] });
+  expect((await ai.listModels("redraw")).map(({ id }) => id)).toEqual(["@cf/black-forest-labs/flux-2-klein-4b"]);
+  await ai.redraw("@cf/black-forest-labs/flux-2-klein-4b", "a bowl", { type: "image/png", data: "iVBORw0K" });
+  const { multipart } = run.mock.calls[0]![1] as { multipart: { body: ReadableStream; contentType: string } };
+  const form = await new Response(multipart.body, { headers: { "Content-Type": multipart.contentType } }).formData();
+  expect(form.get("prompt")).toBe("a bowl");
+  expect((form.get("input_image_0") as File).type).toBe("image/png");
+  await expect(ai.redraw("@cf/black-forest-labs/flux-1-schnell", "a bowl", { type: "image/png", data: "iVBORw0K" })).rejects.toThrow("FLUX.2");
 });

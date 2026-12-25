@@ -7,6 +7,13 @@ import StarterKit from "@tiptap/starter-kit";
 import { isSafeHref } from "../../../../shared/rich-text";
 import { InfographicNode } from "./InfographicNode";
 
+/** Giữ nguồn của ảnh lấy từ kho ảnh miễn phí khi sửa bài. */
+const ArticleImage = Image.extend({
+  addAttributes() {
+    return { ...this.parent?.(), credit: { default: null, rendered: false } };
+  },
+});
+
 /** Chỉ bật những gì trang hiển thị được. Thêm công cụ mới thì sửa cả rich-text-schema.ts và RichText.tsx. */
 export const extensions = [
   StarterKit.configure({
@@ -20,7 +27,7 @@ export const extensions = [
   FontSize,
   Highlight.configure({ multicolor: true }),
   TextAlign.configure({ types: ["heading", "paragraph"], alignments: ["left", "center", "right"] }),
-  Image.configure({ allowBase64: true }),
+  ArticleImage.configure({ allowBase64: true }),
   TableKit.configure({ table: { resizable: false } }),
   InfographicNode,
 ];

@@ -15,7 +15,9 @@ import { createArticlesModule } from "./modules/articles";
 import { createCatalogModule } from "./modules/catalog";
 import { createMediaModule } from "./modules/media";
 import { createOrdersModule } from "./modules/orders";
+import { createPhotosModule } from "./modules/photos";
 import { createStoresModule } from "./modules/stores";
+import { createSuggestionsModule } from "./modules/suggestions";
 
 export type Platform = {
   db: Database;
@@ -33,7 +35,9 @@ export type Platform = {
 /** Trang chỉ dùng khi bán trực tiếp. Lúc tắt bán hàng thì đưa khách về danh sách nơi bán. */
 const SHOP_PAGES = ["/gio-hang", "/dat-hang", "/dat-hang/hoan-tat", "/tra-cuu-don", "/huong-dan-mua-hang"];
 
-const IMAGE_UPLOAD_PATH = "/api/admin/media";
+const IMAGE_UPLOAD_PATH = /^\/api\/admin\/(?:media|photos\/[^/]+\/redesign)$/;
+/** Đủ lớn để lấy hết sản phẩm trong một lần. */
+const ALL_PRODUCTS = 500;
 const MAX_IMAGE_BYTES = 1_500_000;
 /** Bài dài có bảng và định dạng có thể tới vài trăm KB. */
 const MAX_ADMIN_BYTES = 700_000;
@@ -53,14 +57,18 @@ const STATUS: Record<ErrorCode, 400 | 401 | 404 | 409 | 429 | 503> = {
 function createContentModules({ db, ai, adminToken }: Pick<Platform, "db" | "ai" | "adminToken">, shop: boolean) {
   const media = createMediaModule(db);
   const aiModels = createAiModule(db, adminToken, ai);
-  return { media, aiModels, catalog: createCatalogModule(db, shop), articles: createArticlesModule(db, media.service, () => aiModels.service.connect()) };
+  const connectAi = () => aiModels.service.connect();
+  const articles = createArticlesModule(db, media.service, connectAi, (slug) => photos.service.searchForNewArticle(slug));
+  const photos = createPhotosModule(db, adminToken, articles.editor, media.service, connectAi);
+  return { media, aiModels, connectAi, catalog: createCatalogModule(db, shop), articles, photos };
 }
 
 /** Việc chạy theo lịch của nơi triển khai: viết bài từ hàng chờ, rồi dọn ảnh không còn dùng. */
 export async function runSchedule(platform: Pick<Platform, "db" | "ai" | "adminToken">) {
-  const { media, catalog, articles } = createContentModules(platform, SHOP_ENABLED);
+  const { media, catalog, articles, photos } = createContentModules(platform, SHOP_ENABLED);
   await articles.writer.writeOnSchedule();
-  await media.service.removeUnused([...(await articles.service.imageReferences()), ...(await catalog.service.imageReferences())]);
+  await photos.service.keepArticles((await articles.editor.list()).map((article) => article.slug));
+  await media.service.removeUnused([...(await photos.service.imageReferences()), ...(await articles.service.imageReferences()), ...(await catalog.service.imageReferences())]);
 }
 
 export function createApp(platform: Platform, { shop = SHOP_ENABLED } = {}) {
@@ -70,14 +78,21 @@ export function createApp(platform: Platform, { shop = SHOP_ENABLED } = {}) {
     await next();
   };
 
-  const { media, aiModels, catalog, articles } = createContentModules(platform, shop);
+  const { media, aiModels, connectAi, catalog, articles, photos } = createContentModules(platform, shop);
   const orders = createOrdersModule(platform.db, catalog.service, limitAttempts);
   const stores = createStoresModule(platform.db);
-  const pages = { catalog: catalog.service, articles: articles.service, stores: stores.service, shop };
+  const suggestions = createSuggestionsModule(
+    platform.db,
+    { getPublished: (slug) => articles.service.getArticle(slug), find: (slug) => articles.editor.get(slug), titles: async () => new Map((await articles.editor.list()).map(({ slug, title }) => [slug, title])) },
+    { list: async () => (await catalog.service.findProducts({ page: 1, pageSize: ALL_PRODUCTS })).items },
+    connectAi,
+    limitAttempts,
+  );
+  const pages = { catalog: catalog.service, articles: articles.service, stores: stores.service, suggestions: suggestions.service, shop };
 
-  const admin = new Hono().use(adminAuth(platform.adminToken)).route("/", catalog.adminRoutes).route("/", orders.adminRoutes).route("/", stores.adminRoutes).route("/", articles.adminRoutes).route("/", media.adminRoutes).route("/", aiModels.adminRoutes);
+  const admin = new Hono().use(adminAuth(platform.adminToken)).route("/", catalog.adminRoutes).route("/", orders.adminRoutes).route("/", stores.adminRoutes).route("/", articles.adminRoutes).route("/", media.adminRoutes).route("/", aiModels.adminRoutes).route("/", photos.adminRoutes).route("/", suggestions.adminRoutes);
   const api = new Hono()
-    .use((c, next) => limitBody(c.req.path === IMAGE_UPLOAD_PATH ? MAX_IMAGE_BYTES : c.req.path.startsWith("/api/admin/") ? MAX_ADMIN_BYTES : MAX_BODY_BYTES)(c, next))
+    .use((c, next) => limitBody(IMAGE_UPLOAD_PATH.test(c.req.path) ? MAX_IMAGE_BYTES : c.req.path.startsWith("/api/admin/") ? MAX_ADMIN_BYTES : MAX_BODY_BYTES)(c, next))
     .get("/health", async (c) => {
       await platform.db.all("SELECT 1");
       return c.json({ status: "ok" });
@@ -87,6 +102,7 @@ export function createApp(platform: Platform, { shop = SHOP_ENABLED } = {}) {
     .route("/", media.routes)
     .route("/", articles.routes)
     .route("/", stores.routes)
+    .route("/", suggestions.routes)
     .use("/admin/session", limitAttempts)
     .route("/admin/session", adminSession(platform.adminToken, platform.adminEmailSha256))
     .route("/admin", admin)

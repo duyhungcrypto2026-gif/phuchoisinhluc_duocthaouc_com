@@ -3,13 +3,14 @@ import type { Database } from "../../../kernel/database";
 import type { ArticleRepository, SavedArticle } from "../application/ports";
 import { articles } from "./content";
 
-type Row = { slug: string; topic: ArticleTopic; title: string; summary: string; body: string; sources: string; image: string | null; status: ArticleStatus; ai_written: number; notes: string; created_at: string; updated_at: string };
+type Row = { slug: string; topic: ArticleTopic; title: string; summary: string; body: string; sources: string; image: string | null; status: ArticleStatus; ai_written: number; notes: string; created_at: string; updated_at: string; image_credit: string | null };
 
-const COLUMNS = "slug, topic, title, summary, body, sources, image, status, ai_written, notes, created_at, updated_at";
-const toArticle = ({ sources, image, ai_written, notes, created_at, updated_at, ...row }: Row): SavedArticle => ({
+const COLUMNS = "slug, topic, title, summary, body, sources, image, status, ai_written, notes, created_at, updated_at, image_credit";
+const toArticle = ({ sources, image, ai_written, notes, created_at, updated_at, image_credit, ...row }: Row): SavedArticle => ({
   ...row,
   sources: JSON.parse(sources) as SavedArticle["sources"],
   image: image ?? undefined,
+  imageCredit: image_credit ? (JSON.parse(image_credit) as SavedArticle["imageCredit"]) : undefined,
   aiWritten: ai_written === 1,
   notes: JSON.parse(notes) as string[],
   createdAt: created_at,
@@ -35,8 +36,8 @@ export class SqlArticleRepository implements ArticleRepository {
   async save(article: SavedArticle) {
     await this.db.batch([
       {
-        sql: `INSERT OR REPLACE INTO articles (${COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        params: [article.slug, article.topic, article.title, article.summary, article.body, JSON.stringify(article.sources), article.image ?? null, article.status, Number(article.aiWritten), JSON.stringify(article.notes), article.createdAt, article.updatedAt],
+        sql: `INSERT OR REPLACE INTO articles (${COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        params: [article.slug, article.topic, article.title, article.summary, article.body, JSON.stringify(article.sources), article.image ?? null, article.status, Number(article.aiWritten), JSON.stringify(article.notes), article.createdAt, article.updatedAt, article.image && article.imageCredit ? JSON.stringify(article.imageCredit) : null],
       },
     ]);
   }

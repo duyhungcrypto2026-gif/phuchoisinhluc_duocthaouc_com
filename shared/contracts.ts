@@ -1,5 +1,5 @@
-import { MAX_QUANTITY } from "./constants";
-import { imagePathSchema, richTextSchema } from "./rich-text-schema";
+import { DEFAULT_REDRAW, MAX_QUANTITY } from "./constants";
+import { imageCreditSchema, imagePathSchema, richTextSchema } from "./rich-text-schema";
 import { z } from "./zod";
 
 export const categorySchema = z.object({
@@ -148,6 +148,8 @@ export type Store = StoreInput & { id: string };
 export const articleTopicSchema = z.enum(["an-uong", "nguyen-lieu", "vao-bep", "an-toan", "loi-song", "gia-dinh", "suc-khoe"]);
 export type ArticleTopic = z.infer<typeof articleTopicSchema>;
 
+/** Tác giả và trang gốc của ảnh lấy từ kho ảnh miễn phí. */
+export type ImageCredit = z.infer<typeof imageCreditSchema>;
 export type ArticleSummary = { slug: string; topic: ArticleTopic; title: string; summary: string; image?: string; minutes: number };
 export type Article = ArticleSummary & {
   updatedAt: string;
@@ -155,6 +157,7 @@ export type Article = ArticleSummary & {
   body: string;
   sources: { name: string; url: string }[];
   aiWritten: boolean;
+  imageCredit?: ImageCredit;
 };
 
 export const articleStatusSchema = z.enum(["draft", "published"]);
@@ -169,6 +172,7 @@ export const articleInputSchema = z.object({
     .array(z.object({ name: z.string().trim().min(2, "Nhập tên nguồn.").max(200), url: z.url({ protocol: /^https?$/, error: "Link nguồn chưa đúng." }).max(500) }))
     .max(10, "Tối đa 10 nguồn."),
   image: imagePathSchema.optional(),
+  imageCredit: imageCreditSchema.optional(),
   status: articleStatusSchema,
 });
 export type ArticleInput = z.infer<typeof articleInputSchema>;
@@ -176,9 +180,18 @@ export type ArticleInput = z.infer<typeof articleInputSchema>;
 /** Bài trong trang quản trị. builtIn: có sẵn trong mã. edited: đang dùng bản lưu trong cơ sở dữ liệu. */
 export type ManagedArticle = Omit<Article, "minutes"> & { status: ArticleStatus; notes: string[]; issues: string[]; builtIn: boolean; edited: boolean };
 
+/** auto: trang tự chọn theo nguyên liệu trong bài. manual: người quản trị chọn. off: không gợi ý. */
+export const productPicksSchema = z.object({ mode: z.enum(["auto", "manual", "off"]), slugs: z.array(z.string().max(200)).max(3, "Tối đa 3 sản phẩm.") });
+export type ProductPicks = z.infer<typeof productPicksSchema>;
+/** position: thẻ của sản phẩm đầu tiên đứng trước khối thứ mấy trong thân bài. null thì chỉ có danh sách cuối bài. */
+export type ArticleProducts = { items: PublicProductSummary[]; position: number | null };
+/** blocked: lý do bài không được kèm sản phẩm. automatic: những sản phẩm trang sẽ tự chọn. options: những sản phẩm được phép chọn. */
+export type ManagedProductPicks = ProductPicks & { blocked: string | null; automatic: string[]; options: { slug: string; name: string }[] };
+export type ContactClicks = { days: number; items: { article: string; product: string; count: number }[] };
+
 export const imageUploadSchema = z.object({
   type: z.enum(["image/webp", "image/jpeg", "image/png"]),
-  data: z.string().max(1_400_000, "Ảnh quá lớn.").regex(/^[A-Za-z0-9+/]+={0,2}$/, "Ảnh chưa đúng."),
+  data: z.string().min(1).max(1_400_000, "Ảnh quá lớn.").regex(/^[A-Za-z0-9+/]+={0,2}$/, "Ảnh chưa đúng."),
 });
 export type ImageUpload = z.infer<typeof imageUploadSchema>;
 export const imageLinkSchema = z.object({ url: z.url({ protocol: /^https$/, error: "Link ảnh cần bắt đầu bằng https://." }).max(2000) });
@@ -210,11 +223,11 @@ export type ArticleQueue = { ideas: ArticleIdea[]; settings: WritingSettings; av
 
 export const aiProviderSchema = z.enum(["cloudflare", "anthropic", "openai", "google"]);
 export type AiProviderId = z.infer<typeof aiProviderSchema>;
-export const aiTaskSchema = z.enum(["write", "draw"]);
+export const aiTaskSchema = z.enum(["write", "draw", "redraw"]);
 export type AiTask = z.infer<typeof aiTaskSchema>;
 const aiChoiceSchema = z.object({ provider: aiProviderSchema, model: z.string().trim().min(2, "Nhập tên model.").max(150).regex(/^[\w@./:-]+$/, "Tên model chưa đúng.") });
 export type AiChoice = z.infer<typeof aiChoiceSchema>;
-export const aiChoicesSchema = z.object({ write: aiChoiceSchema, draw: aiChoiceSchema });
+export const aiChoicesSchema = z.object({ write: aiChoiceSchema, draw: aiChoiceSchema, /** Lựa chọn lưu trước đây chưa có phần này. */ redraw: aiChoiceSchema.default(DEFAULT_REDRAW) });
 export type AiChoices = z.infer<typeof aiChoicesSchema>;
 export const aiKeySchema = z.object({ key: z.string().trim().min(10, "Khoá API quá ngắn.").max(500).regex(/^[\x21-\x7e]+$/, "Khoá API có ký tự lạ.") });
 /** keyEnding: bốn ký tự cuối của khoá, để nhận ra khoá nào đang dùng. Khoá đầy đủ không bao giờ được gửi về trình duyệt. */
@@ -222,6 +235,20 @@ export type AiProviderStatus = { id: AiProviderId; ready: boolean; keyEnding: st
 export type AiSettings = { choices: AiChoices; providers: AiProviderStatus[] };
 export type AiModel = { id: string; name: string };
 export type AiTestResult = { text?: string; image?: string };
+
+export const photoProviderSchema = z.enum(["pexels", "pixabay"]);
+export type PhotoProviderId = z.infer<typeof photoProviderSchema>;
+/** folderName: thư mục Drive đang nối. waiting: đã tạo đoạn mã, chờ dán link. */
+export type PhotoSettings = { providers: { id: PhotoProviderId; ready: boolean; keyEnding: string | null }[]; drive: { folderName: string | null; waiting: boolean } };
+export const driveFolderSchema = z.object({ folder: z.string().trim().min(1, "Dán link thư mục.").max(500) });
+export const driveScriptUrlSchema = z.object({ url: z.string().trim().regex(/^https:\/\/script\.google\.com\/(?:a\/)?macros\/[\w./-]+\/exec$/, "Link chưa đúng, cần có dạng https://script.google.com/macros/s/.../exec.").max(500) });
+export const photoSearchSchema = z.object({ slot: z.string().max(200).optional(), query: z.string().trim().max(100, "Từ khoá tối đa 100 ký tự.").optional() });
+export type PhotoSearch = z.infer<typeof photoSearchSchema>;
+/** redesign: đường dẫn bản AI vẽ lại, nếu đã có. */
+export type ArticlePhoto = { id: string; provider: PhotoProviderId; author: string; pageUrl: string; preview: string; redesign: string | null; inDrive: boolean };
+export type ArticlePhotoSlot = { key: string; label: string; query: string; photos: ArticlePhoto[] };
+/** redrawSize: cạnh dài nhất của ảnh gửi cho AI thiết kế lại. 0 là chưa có AI. */
+export type ArticlePhotos = { ready: boolean; driveFolder: string | null; redrawSize: number; slots: ArticlePhotoSlot[] };
 
 export const adminSignInSchema = z.object({ email: z.string().trim().min(1, "Nhập email.").max(200), password: z.string().min(1, "Nhập mật khẩu.").max(500) });
 export type AdminSignIn = z.infer<typeof adminSignInSchema>;

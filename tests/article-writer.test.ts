@@ -32,6 +32,8 @@ function fakeAi(...answers: string[]) {
       calls.push(messages);
       return answers.length > 1 ? answers.shift()! : answers[0]!;
     },
+    maxRedrawSize: 504,
+    redraw: async () => ({ type: "image/jpeg", data: Buffer.from("ban moi").toString("base64") }),
     draw: async () => ({ type: "image/jpeg", data: Buffer.from("tranh").toString("base64") }),
   };
   return { ai, calls };

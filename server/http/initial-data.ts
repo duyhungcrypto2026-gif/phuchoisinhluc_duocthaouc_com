@@ -5,8 +5,9 @@ import { AppError } from "../kernel/errors";
 import type { ArticleService } from "../modules/articles";
 import type { CatalogService } from "../modules/catalog";
 import type { StoreService } from "../modules/stores";
+import type { SuggestionService } from "../modules/suggestions";
 
-export type PageServices = { catalog: CatalogService; articles: ArticleService; stores: StoreService; shop: boolean };
+export type PageServices = { catalog: CatalogService; articles: ArticleService; stores: StoreService; suggestions: SuggestionService; shop: boolean };
 type Loader = (services: PageServices, match: RegExpExecArray, url: URL) => Promise<InitialData>;
 
 const LOADERS: [RegExp, Loader][] = [
@@ -48,10 +49,11 @@ const LOADERS: [RegExp, Loader][] = [
   ],
   [/^\/lien-he$/, async ({ stores }) => [{ key: queryKeys.stores, data: await stores.listStores() }]],
   [/^\/bai-viet$/, async ({ articles }) => [{ key: queryKeys.articles, data: await articles.listArticles() }]],
-  [/^\/bai-viet\/([^/]+)$/, async ({ articles }, match) => {
-    const [article, list] = await Promise.all([articles.getArticle(match[1]!), articles.listArticles()]);
+  [/^\/bai-viet\/([^/]+)$/, async ({ articles, suggestions }, match) => {
+    const [article, list, products] = await Promise.all([articles.getArticle(match[1]!), articles.listArticles(), suggestions.forReader(match[1]!)]);
     return [
       { key: queryKeys.article(match[1]!), data: article },
+      { key: queryKeys.articleProducts(match[1]!), data: products },
       { key: queryKeys.articles, data: list },
     ];
   }],

@@ -81,13 +81,30 @@ Tab **Tự viết bài** giữ hàng chờ chủ đề và cài đặt. Vào 6 g
 
 Đổi cách viết: `server/modules/articles/application/prompts.ts`. Danh sách nguồn: `web-source-reader.ts`.
 
+## Kho ảnh miễn phí và Google Drive
+
+Làm một lần trong tab **Kho ảnh** của `/admin`:
+
+1. Lấy khoá miễn phí ở [Pexels](https://www.pexels.com/api/key/) và [Pixabay](https://pixabay.com/api/docs/), dán vào trang rồi bấm **Lưu khoá**. Cần ít nhất một khoá.
+2. Dán link thư mục Google Drive, bấm **Tạo đoạn mã**, rồi làm theo 5 bước hiện trên trang để cài đoạn mã vào Google Apps Script. Dán link Ứng dụng web nhận được và bấm **Kiểm tra và lưu**.
+
+Sau đó mở một bài, vào **Ảnh miễn phí cho bài này** và bấm **Tìm ảnh cho cả bài**. Mỗi vị trí có 3 ảnh. Mỗi ảnh có nút **Dùng ảnh gốc** và **Thiết kế lại bằng AI**; bản AI hiện cạnh ảnh gốc và chỉ vào bài khi được chọn. Bài mới do AI viết được tìm ảnh tự động khi đã nối Drive.
+
+- Trong Drive, mỗi bài có một thư mục mang tên bài, bên trong là thư mục cho từng vị trí và tệp `nguon-anh.csv` ghi tác giả, link gốc, giấy phép.
+- Thư mục Drive nên để riêng tư: giấy phép của hai kho ảnh không cho phát lại ảnh gốc.
+- Đoạn mã giữ khoá bí mật, không chia sẻ. Bấm **Tạo đoạn mã** lần nữa sẽ đổi khoá, đoạn mã cũ hết tác dụng.
+
+## Sản phẩm gợi ý trong bài
+
+Bài thuộc chủ đề Ăn uống cân bằng, Nguyên liệu và Vào bếp tự hiện sản phẩm có cùng nguyên liệu, tối đa 3. Bài về bệnh, trẻ nhỏ hoặc thai kỳ không bao giờ hiện. Mở bài trong `/admin`, mục **Sản phẩm gợi ý trong bài** để tự chọn, nhờ AI chọn hoặc tắt. Tab **Bài viết** cho biết bài và sản phẩm nào được bấm **Xem nơi bán** trong 30 ngày.
+
 ## Cấu hình model AI
 
 Mọi thứ làm trong tab **Model AI**, không cần sửa mã:
 
 1. Mặc định là Workers AI của Cloudflare, không cần khoá. Mỗi ngày có 10.000 neuron miễn phí. Gói miễn phí hết lượt thì báo lỗi, không tính tiền; gói trả phí tính 0,011 USD cho mỗi 1.000 neuron vượt mức.
 2. Muốn dùng nơi khác thì tạo khoá API, dán vào phần **Khoá API** và bấm **Lưu khoá**.
-3. Chọn nhà cung cấp và model cho phần viết và phần vẽ, bấm **Chạy thử**, rồi **Lưu lựa chọn**.
+3. Chọn nhà cung cấp và model cho phần viết, phần vẽ và phần thiết kế lại ảnh, bấm **Chạy thử**, rồi **Lưu lựa chọn**.
 
 | Nhà cung cấp | Viết | Vẽ | Nơi tạo khoá |
 | --- | --- | --- | --- |

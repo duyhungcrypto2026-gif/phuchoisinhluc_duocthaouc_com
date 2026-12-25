@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
+import { DEFAULT_REDRAW } from "../../../shared/constants";
 import type { AiChoice, AiProviderId, AiProviderStatus, AiSettings, AiTask } from "../../../shared/contracts";
 import type { AdminApi } from "../../shared/api";
 import { button } from "../../shared/ui/button";
@@ -15,21 +16,21 @@ const PROVIDERS: Record<AiProviderId, Provider> = {
   cloudflare: {
     name: "Cloudflare Workers AI",
     about: "Có sẵn, không cần khoá. Có lượt miễn phí mỗi ngày.",
-    models: { write: "@cf/aisingapore/gemma-sea-lion-v4-27b-it", draw: "@cf/black-forest-labs/flux-1-schnell" },
+    models: { write: "@cf/aisingapore/gemma-sea-lion-v4-27b-it", draw: "@cf/black-forest-labs/flux-1-schnell", redraw: DEFAULT_REDRAW.model },
   },
   google: {
     name: "Google Gemini",
     about: "Viết và vẽ được.",
     keyUrl: "https://aistudio.google.com/apikey",
     keySteps: "Đăng nhập Google, bấm Create API key rồi chép khoá.",
-    models: { write: "gemini-3.8-flash", draw: "gemini-3.1-flash-image" },
+    models: { write: "gemini-3.8-flash", draw: "gemini-3.1-flash-image", redraw: "gemini-3.1-flash-image" },
   },
   openai: {
     name: "OpenAI",
     about: "Viết và vẽ được. Cần nạp tiền trước.",
     keyUrl: "https://platform.openai.com/api-keys",
     keySteps: "Nạp tiền ở mục Billing, bấm Create new secret key rồi chép khoá.",
-    models: { write: "gpt-6.3-astra", draw: "gpt-image-2.6-flare" },
+    models: { write: "gpt-6.3-astra", draw: "gpt-image-2.6-flare", redraw: "gpt-image-2.6-flare" },
   },
   anthropic: {
     name: "Anthropic Claude",
@@ -39,7 +40,7 @@ const PROVIDERS: Record<AiProviderId, Provider> = {
     models: { write: "claude-opus-5-6" },
   },
 };
-const TASKS: Record<AiTask, string> = { write: "Model viết bài", draw: "Model vẽ ảnh" };
+const TASKS: Record<AiTask, string> = { write: "Model viết bài", draw: "Model vẽ ảnh", redraw: "Model thiết kế lại ảnh" };
 const IDS = Object.keys(PROVIDERS) as AiProviderId[];
 
 /** Chọn model AI cho hệ thống tự viết bài và nút vẽ ảnh. */
@@ -51,7 +52,7 @@ export function AiPanel({ api }: { api: AdminApi }) {
   return (
     <section className="mt-5 grid max-w-3xl gap-10">
       <Guide />
-      {(["write", "draw"] as const).map((task) => (
+      {(["write", "draw", "redraw"] as const).map((task) => (
         <Choice key={task} api={api} task={task} settings={settings} />
       ))}
       <div>
@@ -74,7 +75,7 @@ function Guide() {
       <ol className="mb-3 list-decimal space-y-2 pl-5">
         <li>Muốn dùng ngay thì để Cloudflare, không cần làm gì thêm.</li>
         <li>Muốn dùng Google, OpenAI hoặc Claude thì tạo khoá API ở trang của họ, dán vào phần Khoá API bên dưới và bấm Lưu khoá. Phí sử dụng do nhà cung cấp đó tính.</li>
-        <li>Ở phần Model viết bài và Model vẽ ảnh, chọn nhà cung cấp rồi chọn model.</li>
+        <li>Ở từng phần Model, chọn nhà cung cấp rồi chọn model.</li>
         <li>Bấm Chạy thử. Khi thấy kết quả đúng ý thì bấm Lưu lựa chọn.</li>
         <li>Mở tab Tự viết bài để chọn số bài, số ảnh, số biểu đồ và cách duyệt.</li>
       </ol>
