@@ -5,6 +5,7 @@ export const ungThuPhatHienSomVaDinhDuong: StoredArticle = {
   topic: "suc-khoe",
   title: "Ung thư: dấu hiệu cần khám sớm và dinh dưỡng khi điều trị",
   summary: "Những thay đổi không nên bỏ qua, cách ăn để giữ sức khi điều trị và vì sao không nên thay điều trị bằng chế độ ăn.",
+  image: "/images/articles/ung-thu-phat-hien-som-va-dinh-duong.webp",
   updatedAt: "2026-12-24",
   legacySlugs: [
     "cach-tu-nhan-biet-ung-thu-de-dieu-tri-som-bang-thuc-duong",

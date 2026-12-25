@@ -5,6 +5,7 @@ export const tuyenGiapVaIOt: StoredArticle = {
   topic: "suc-khoe",
   title: "Tuyến giáp và i-ốt trong bữa ăn",
   summary: "Dấu hiệu suy giáp, cường giáp và vì sao người có bệnh tuyến giáp cần hỏi bác sĩ trước khi ăn nhiều rong biển.",
+  image: "/images/articles/tuyen-giap-va-i-ot.webp",
   updatedAt: "2026-12-24",
   legacySlugs: [
     "tuyen-giap-tuyen-noi-tiet-quan-trong",

@@ -5,6 +5,7 @@ export const nhanBietDotQuy: StoredArticle = {
   topic: "suc-khoe",
   title: "Nhận biết đột quỵ và việc cần làm ngay",
   summary: "Méo miệng, yếu tay chân, nói khó xuất hiện đột ngột: gọi 115 ngay. Những việc nên và không nên làm khi chờ cấp cứu.",
+  image: "/images/articles/nhan-biet-dot-quy.webp",
   updatedAt: "2026-12-24",
   legacySlugs: [
     "nguoi-viec-kinh-nghiem-cap-cuu-dot-quy",

@@ -35,7 +35,7 @@ export function ArticleListPage() {
   const tiles: [string, string, number][] = [["", "Tất cả bài viết", found.length], ...topics.map(([key, name]): [string, string, number] => [key, name, found.filter((article) => article.topic === key).length])];
   return (
     <>
-      <PageHeader title="Bài viết" lead="Cách nấu ăn, chọn nguyên liệu và kiến thức sức khỏe có dẫn nguồn.">
+      <PageHeader title="Bài viết" lead="Ăn uống, nấu nướng, vận động, nghỉ ngơi và kiến thức sức khỏe có dẫn nguồn.">
         <SearchField label="Tìm bài viết" placeholder="Ví dụ: gạo lứt, tim mạch" defaultValue={q} onSearch={(value) => update("q", value)} className="mt-5 max-w-xl" />
         <div role="group" aria-label="Chủ đề" className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {tiles.map(([key, name, count]) => {

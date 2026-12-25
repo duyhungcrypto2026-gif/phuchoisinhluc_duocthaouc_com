@@ -5,6 +5,7 @@ export const chamSocDaMun: StoredArticle = {
   topic: "suc-khoe",
   title: "Chăm sóc da mụn: ăn uống và thói quen",
   summary: "Khoa học biết gì về đường, sữa và mụn, cách chăm da dịu nhẹ và khi nào nên gặp bác sĩ da liễu.",
+  image: "/images/articles/cham-soc-da-mun.webp",
   updatedAt: "2026-12-24",
   legacySlugs: [
     "cach-chua-mun",

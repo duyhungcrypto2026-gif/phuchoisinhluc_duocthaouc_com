@@ -5,7 +5,7 @@ export const hieuDungVeThucDuong: StoredArticle = {
   topic: "an-uong",
   title: "Hiểu đúng về thực dưỡng",
   summary: "Thực dưỡng là gì, điểm nào đáng học, điểm nào cần thận trọng và vì sao không nên ăn kiêng cực đoan.",
-  image: "/images/articles/hat-dau-kho.webp",
+  image: "/images/articles/hieu-dung-ve-thuc-duong.webp",
   updatedAt: "2026-12-24",
   legacySlugs: [
     "33-cau-hoi-thuc-duong-chua-benh-phsl",

@@ -5,6 +5,7 @@ export const chamSocKhiViemMuiXoang: StoredArticle = {
   topic: "suc-khoe",
   title: "Chăm sóc khi viêm mũi, viêm xoang",
   summary: "Cách rửa mũi an toàn, giảm nghẹt mũi tại nhà và dấu hiệu cần đi khám.",
+  image: "/images/articles/cham-soc-khi-viem-mui-xoang.webp",
   updatedAt: "2026-12-24",
   legacySlugs: [
     "chua-benh-viem-mui-viem-xoang-mui-bang-thuc-duong",

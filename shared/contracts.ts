@@ -133,7 +133,8 @@ export const storeInputSchema = z.object({
 export type StoreInput = z.infer<typeof storeInputSchema>;
 export type Store = StoreInput & { id: string };
 
-export type ArticleTopic = "an-uong" | "nguyen-lieu" | "suc-khoe";
+export const articleTopicSchema = z.enum(["an-uong", "nguyen-lieu", "vao-bep", "an-toan", "loi-song", "gia-dinh", "suc-khoe"]);
+export type ArticleTopic = z.infer<typeof articleTopicSchema>;
 
 export type ArticleSummary = { slug: string; topic: ArticleTopic; title: string; summary: string; image?: string; minutes: number };
 export type Article = ArticleSummary & {
@@ -141,6 +142,48 @@ export type Article = ArticleSummary & {
   /** Đoạn văn cách nhau một dòng trống; hỗ trợ "## " tiêu đề, "- " danh sách và **in đậm**. */
   body: string;
   sources: { name: string; url: string }[];
+  aiWritten: boolean;
 };
+
+export const articleStatusSchema = z.enum(["draft", "published"]);
+export type ArticleStatus = z.infer<typeof articleStatusSchema>;
+
+export const articleInputSchema = z.object({
+  topic: articleTopicSchema,
+  title: z.string().trim().min(10, "Tiêu đề cần ít nhất 10 ký tự.").max(120, "Tiêu đề quá dài."),
+  summary: z.string().trim().min(20, "Viết tóm tắt một đến hai câu.").max(300, "Tóm tắt tối đa 300 ký tự."),
+  body: z.string().trim().min(1, "Chưa có nội dung.").max(30_000, "Bài quá dài."),
+  sources: z
+    .array(z.object({ name: z.string().trim().min(2, "Nhập tên nguồn.").max(200), url: z.url({ protocol: /^https?$/, error: "Link nguồn chưa đúng." }).max(500) }))
+    .max(10, "Tối đa 10 nguồn."),
+  image: z.string().regex(/^\/(?:images|api\/articles\/images)\/[\w./-]+$/, "Ảnh chưa đúng.").optional(),
+  status: articleStatusSchema,
+});
+export type ArticleInput = z.infer<typeof articleInputSchema>;
+
+/** Bài trong trang quản trị. builtIn: có sẵn trong mã. edited: đang dùng bản lưu trong cơ sở dữ liệu. */
+export type ManagedArticle = Omit<Article, "minutes"> & { status: ArticleStatus; notes: string[]; issues: string[]; builtIn: boolean; edited: boolean };
+
+export const articleImageUploadSchema = z.object({
+  type: z.enum(["image/webp", "image/jpeg", "image/png"]),
+  data: z.string().max(1_400_000, "Ảnh quá lớn.").regex(/^[A-Za-z0-9+/]+={0,2}$/, "Ảnh chưa đúng."),
+});
+export type ArticleImageUpload = z.infer<typeof articleImageUploadSchema>;
+export const illustrationRequestSchema = z.object({ description: z.string().trim().min(3, "Mô tả hình muốn vẽ.").max(600) });
+
+export const articleIdeaInputSchema = z.object({
+  topic: articleTopicSchema,
+  title: z.string().trim().min(10, "Viết rõ hơn, ít nhất 10 ký tự.").max(120, "Tối đa 120 ký tự."),
+  searchTerm: z.string().trim().max(80).default(""),
+  sourceUrls: z.array(z.url({ protocol: /^https$/, error: "Link nguồn cần bắt đầu bằng https://." }).max(500)).max(3, "Tối đa 3 link nguồn.").default([]),
+});
+export type ArticleIdeaInput = z.infer<typeof articleIdeaInputSchema>;
+export type ArticleIdea = ArticleIdeaInput & { id: string; status: "waiting" | "writing" | "failed"; error: string };
+export const articleQueueSettingsSchema = z.object({ automatic: z.boolean() });
+/** available: nơi đang chạy có mô hình AI hay không. */
+export type ArticleQueue = { ideas: ArticleIdea[]; automatic: boolean; available: boolean };
+
+export const adminSignInSchema = z.object({ email: z.string().trim().min(1, "Nhập email.").max(200), password: z.string().min(1, "Nhập mật khẩu.").max(500) });
+export type AdminSignIn = z.infer<typeof adminSignInSchema>;
 
 export type ApiError = { error: { code: string; message: string; fields?: Record<string, string> } };

@@ -5,6 +5,7 @@ export const chamSocKhopVaBenhGut: StoredArticle = {
   topic: "suc-khoe",
   title: "Chăm sóc khớp và ăn uống khi bị gút",
   summary: "Phân biệt thoái hóa khớp, viêm khớp dạng thấp và gút, những thói quen có ích và thực phẩm cần hạn chế.",
+  image: "/images/articles/cham-soc-khop-va-benh-gut.webp",
   updatedAt: "2026-12-24",
   legacySlugs: [
     "chua-benh-dau-khop-viem-khop-thap-khop-va-thong-phong-phan-1",

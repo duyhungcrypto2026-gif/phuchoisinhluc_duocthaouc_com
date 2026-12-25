@@ -5,6 +5,7 @@ export const benhDoVirusVaKhangSinh: StoredArticle = {
   topic: "suc-khoe",
   title: "Bệnh do virus: cảm, cúm, viêm gan và HIV",
   summary: "Vì sao kháng sinh không diệt virus, bệnh nào có vắc xin, bệnh nào đã có thuốc và khi nào cần khám ngay.",
+  image: "/images/articles/benh-do-virus-va-khang-sinh.webp",
   updatedAt: "2026-12-24",
   legacySlugs: [
     "virus-sieu-vi-lam-sao-chua",

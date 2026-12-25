@@ -5,7 +5,7 @@ export const boCongAnhTrongBep: StoredArticle = {
   topic: "nguyen-lieu",
   title: "Bồ công anh trong bếp: cách ăn, cách pha trà",
   summary: "Lá bồ công anh có vị đắng nhẹ, dùng làm rau trộn, xào hoặc pha trà. Kèm những điều khoa học đã biết và chưa biết.",
-  image: "/images/articles/bo-cong-anh.webp",
+  image: "/images/articles/bo-cong-anh-trong-bep.webp",
   updatedAt: "2026-12-24",
   legacySlugs: [
     "11-cong-dung-tuyet-voi-cua-bo-cong-anh",

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { ADMIN_TOKEN, createTestApp, json, orderInput } from "./helpers";
+import { adminHeaders, createTestApp, json, orderInput } from "./helpers";
 
 const app = createTestApp({}, { shop: false });
 const text = async (path: string) => (await app.request(`https://shop.test${path}`)).text();
@@ -26,7 +26,7 @@ test("không nhận đơn, các trang mua hàng chuyển về danh sách nơi b�
 });
 
 test("quản trị vẫn xem được đơn cũ và giá", async () => {
-  const headers = { Authorization: `Bearer ${ADMIN_TOKEN}` };
+  const headers = adminHeaders;
   expect((await app.request("/api/admin/orders", { headers })).status).toBe(200);
   expect(await (await app.request("/api/admin/products?slugs=organic-tamari", { headers })).text()).toContain('"price":250000');
 });

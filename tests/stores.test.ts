@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
 import { storeInputSchema, type ApiError, type Store } from "../shared/contracts";
-import { ADMIN_TOKEN, createTestApp, json } from "./helpers";
+import { adminHeaders, createTestApp, json } from "./helpers";
 
-const auth = { Authorization: `Bearer ${ADMIN_TOKEN}` };
+const auth = adminHeaders;
 const input = { area: "Đà Nẵng", name: "Cửa hàng Thử", address: "1 Đường Thử", phones: ["0912 345 678"], website: "https://example.com/thu" };
 
 test("danh sách nhập từ trang cũ đúng định dạng, nơi đang ẩn không hiện cho khách", async () => {

@@ -5,7 +5,7 @@ export const batDauAnNguCocNguyenHat: StoredArticle = {
   topic: "an-uong",
   title: "Bắt đầu ăn gạo lứt và ngũ cốc nguyên hạt",
   summary: "Cách chuyển dần từ gạo trắng sang ngũ cốc nguyên hạt, cách nấu cơm gạo lứt mềm và những thứ nên có sẵn trong bếp.",
-  image: "/images/articles/gao-lut.webp",
+  image: "/images/articles/bat-dau-an-ngu-coc-nguyen-hat.webp",
   updatedAt: "2026-12-24",
   legacySlugs: [
     "nhung-thuc-co-ban-nao-can-co-de-ap-dung-thuc-duong",

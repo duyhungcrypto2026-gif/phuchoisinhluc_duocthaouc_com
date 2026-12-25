@@ -5,14 +5,14 @@
 ```
 shared/                 Kiểu dữ liệu và luật kiểm tra dùng chung cho giao diện và API
 server/
-  kernel/               Cổng cơ sở dữ liệu, lỗi, xử lý chữ
+  kernel/               Cổng cơ sở dữ liệu, cổng AI, lỗi, xử lý chữ
   modules/
     catalog/            Danh mục, nhãn, sản phẩm
     orders/             Đặt hàng và xử lý đơn
     stores/             Danh sách nơi bán
-    articles/           Bài viết (nội dung nằm trong mã) và link bài cũ
+    articles/           Bài viết gốc trong mã, bài thêm hoặc sửa trong D1, tự viết bài, link bài cũ
   http/                 Đăng nhập quản trị, SEO, chuyển hướng link cũ
-  platform/             Cloudflare (D1) và Node (SQLite)
+  platform/             Cloudflare (D1, Workers AI, lịch chạy) và Node (SQLite)
   app.ts                Ghép các module thành ứng dụng
 src/
   app/                  Khung trang và đường dẫn
@@ -36,6 +36,10 @@ Module `orders` cần giá sản phẩm nên tự khai báo cổng `ProductPrice
 ## Chế độ giới thiệu và chế độ bán hàng
 
 `SHOP_ENABLED` trong `shared/site.ts` quyết định chế độ. Khi là `false`, máy chủ bỏ giá khỏi mọi dữ liệu gửi cho khách, không nhận đơn, và chuyển các trang mua hàng về `/lien-he`. Giao diện ẩn các nút tương ứng. Quản trị vẫn đọc được đơn cũ. `tests/introduction.test.ts` kiểm tra các luật này.
+
+## Tự viết bài
+
+`ArticleWriter` nhận chủ đề từ `IdeaRepository`, đọc nguồn qua `SourceReader`, gọi cổng `Ai` trong `kernel/ai.ts`, kiểm tra bằng `domain/content-rules.ts`, rồi lưu nháp qua `ArticleEditor`. `ArticleEditor` chặn đăng khi bài còn phạm luật nội dung, dù do người hay AI viết. Muốn dùng AI của nơi khác, viết một hiện thực mới của `Ai` trong `server/platform/`. Lịch chạy gọi `runSchedule` trong `app.ts`.
 
 ## Dữ liệu nhúng sẵn
 

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Category, Product, ProductPage, Tag } from "../shared/contracts";
-import { ADMIN_TOKEN, createTestApp, json } from "./helpers";
+import { adminHeaders, createTestApp, json } from "./helpers";
 
 const app = createTestApp();
 const get = async <Result>(path: string) => (await (await app.request(path)).json()) as Result;
@@ -36,7 +36,7 @@ test("mỗi nhãn đang hiện đều có sản phẩm", async () => {
 
 test("ẩn sản phẩm khỏi cửa hàng nhưng vẫn thấy trong quản trị", async () => {
   const own = createTestApp();
-  const headers = { Authorization: `Bearer ${ADMIN_TOKEN}` };
+  const headers = adminHeaders;
   const updated = await own.request("/api/admin/products/organic-tamari", json({ active: false, price: 1000 }, headers, "PATCH"));
   expect(((await updated.json()) as Product).price).toBe(1000);
   expect((await own.request("/api/products/organic-tamari")).status).toBe(404);

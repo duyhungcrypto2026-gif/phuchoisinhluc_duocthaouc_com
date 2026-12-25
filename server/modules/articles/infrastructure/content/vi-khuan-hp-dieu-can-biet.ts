@@ -5,6 +5,7 @@ export const viKhuanHpDieuCanBiet: StoredArticle = {
   topic: "suc-khoe",
   title: "Vi khuẩn HP: những điều cần biết",
   summary: "HP là gì, vì sao cần uống đủ thuốc theo đơn và cách hạn chế lây trong gia đình.",
+  image: "/images/articles/vi-khuan-hp-dieu-can-biet.webp",
   updatedAt: "2026-12-24",
   legacySlugs: [
     "lieu-thuc-duong-co-chua-duoc-benh-nhiem-khuan-hp",
@@ -23,7 +24,7 @@ Bác sĩ có thể dùng xét nghiệm hơi thở, xét nghiệm phân hoặc n�
 
 Phác đồ thường phối hợp ít nhất hai loại kháng sinh với thuốc giảm tiết axit, đôi khi thêm bismuth.
 
-- Uống đủ liều, đủ ngày. Bỏ thuốc giữa chừng dễ làm vi khuẩn kháng thuốc.
+- Uống đủ liều, đủ ngày. Thiếu liều hoặc nghỉ giữa chừng dễ làm vi khuẩn kháng thuốc.
 - Nói với bác sĩ các kháng sinh bạn từng dùng.
 - Kiểm tra lại ít nhất 4 tuần sau khi dùng xong kháng sinh.
 

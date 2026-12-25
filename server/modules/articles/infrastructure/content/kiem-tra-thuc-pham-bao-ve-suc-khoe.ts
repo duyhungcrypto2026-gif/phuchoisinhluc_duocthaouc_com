@@ -2,9 +2,10 @@ import type { StoredArticle } from "../../application/ports";
 
 export const kiemTraThucPhamBaoVeSucKhoe: StoredArticle = {
   slug: "kiem-tra-thuc-pham-bao-ve-suc-khoe",
-  topic: "nguyen-lieu",
+  topic: "an-toan",
   title: "Cách kiểm tra thực phẩm bảo vệ sức khỏe trước khi mua",
   summary: "Đọc nhãn, tra số công bố và nhận ra lời quảng cáo quá đà để tránh hàng giả, hàng kém chất lượng.",
+  image: "/images/articles/kiem-tra-thuc-pham-bao-ve-suc-khoe.webp",
   updatedAt: "2026-12-24",
   legacySlugs: [
     "canh-bao-thuoc-nhai-super-age-rew",
@@ -34,7 +35,7 @@ Mỗi sản phẩm phải có giấy tiếp nhận đăng ký bản công bố. 
 
 - Hứa chữa khỏi, trị tận gốc hoặc cam kết kết quả.
 - Dùng hình ảnh bác sĩ, bệnh viện hay thư cảm ơn của người bệnh để bán hàng.
-- Khuyên bạn bỏ thuốc đang uống.
+- Nói rằng bạn không cần uống thuốc nữa.
 - Bao bì sai chính tả, thiếu nhãn phụ tiếng Việt hoặc tem bị cạo sửa.
 - Giá rẻ bất thường, người bán không xuất hóa đơn.
 

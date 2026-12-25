@@ -5,7 +5,7 @@ export const thucDonBonMua: StoredArticle = {
   topic: "an-uong",
   title: "Thực đơn nhà nấu theo bốn mùa",
   summary: "Gợi ý ba ngày ăn cho mỗi mùa với ngũ cốc nguyên hạt, đậu và rau theo mùa, dễ mua ở chợ Việt Nam.",
-  image: "/images/articles/dau-hat.webp",
+  image: "/images/articles/thuc-don-bon-mua.webp",
   updatedAt: "2026-12-24",
   legacySlugs: [
     "ca-doi-khong-lo-benh-tim-mach-neu-biet-cach-uong-nhu-nay",

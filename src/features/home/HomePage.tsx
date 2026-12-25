@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, BookOpen, CirclePlay, Salad, ShoppingBasket, type LucideIcon } from "lucide-react";
+import { ArrowRight, CirclePlay, type LucideIcon } from "lucide-react";
 import { Link } from "react-router";
 import { ARTICLE_TOPICS } from "../../../shared/constants";
+import type { ArticleSummary, ArticleTopic } from "../../../shared/contracts";
 import { HOME_PRODUCTS, queryKeys } from "../../../shared/queries";
 import { home, SHOP_ENABLED, site } from "../../../shared/site";
 import { videos } from "../../../shared/videos";
@@ -13,6 +14,7 @@ import { SectionHeading } from "../../shared/ui/SectionHeading";
 import { LoadError } from "../../shared/ui/Status";
 import { usePageTitle } from "../../shared/usePageTitle";
 import { ArticleGrid } from "../articles/ArticleCard";
+import { TOPIC_ICONS } from "../articles/ArticleCover";
 import { articlesQuery } from "../articles/queries";
 import { ProductCard } from "../catalog/ProductCard";
 import { categoriesQuery } from "../catalog/queries";
@@ -65,12 +67,23 @@ function Hero() {
   );
 }
 
+const TOPIC_TEXTS: Record<ArticleTopic, string> = {
+  "an-uong": "Bữa ăn cân bằng, đủ chất, ít muối",
+  "nguyen-lieu": "Chọn, cất giữ và dùng đúng cách",
+  "vao-bep": "Công thức nấu tại nhà",
+  "an-toan": "Đọc nhãn, bảo quản, phòng ngộ độc",
+  "loi-song": "Đi bộ, ngủ ngon, thở chậm",
+  "gia-dinh": "Cho bé, người mang thai, người cao tuổi",
+  "suc-khoe": "Dấu hiệu cần khám và cách chăm sóc",
+};
+const topicKeys = Object.keys(TOPIC_TEXTS) as ArticleTopic[];
 const TOPICS: { icon: LucideIcon; name: string; text: string; to: string }[] = [
-  { icon: Salad, name: ARTICLE_TOPICS["an-uong"], text: "Bữa ăn cân bằng, thực đơn theo mùa", to: "/bai-viet?chu-de=an-uong" },
-  { icon: ShoppingBasket, name: ARTICLE_TOPICS["nguyen-lieu"], text: "Chọn, pha và nấu đúng cách", to: "/bai-viet?chu-de=nguyen-lieu" },
-  { icon: BookOpen, name: ARTICLE_TOPICS["suc-khoe"], text: "Dấu hiệu cần khám và cách chăm sóc", to: "/bai-viet?chu-de=suc-khoe" },
+  ...topicKeys.map((key) => ({ icon: TOPIC_ICONS[key], name: ARTICLE_TOPICS[key], text: TOPIC_TEXTS[key], to: `/bai-viet?chu-de=${key}` })),
   { icon: CirclePlay, name: "Video nấu ăn", text: "Món thực dưỡng nấu tại nhà", to: "/video" },
 ];
+
+/** Bài mới nhất của từng chủ đề, để trang chủ cho thấy nội dung đa dạng. */
+const firstOfEachTopic = (articles: ArticleSummary[]) => topicKeys.flatMap((key) => articles.find((article) => article.topic === key) ?? []);
 
 function Topics() {
   return (
@@ -101,7 +114,7 @@ function Articles() {
   return (
     <section className="container-page mt-10 md:mt-14">
       <SectionHeading title="Bài viết" to="/bai-viet" label={`Xem ${query.data.length} bài`} />
-      <ArticleGrid articles={query.data.slice(0, 6)} className="max-sm:[&>li:nth-child(n+4)]:hidden" />
+      <ArticleGrid articles={firstOfEachTopic(query.data).slice(0, 6)} className="max-sm:[&>li:nth-child(n+4)]:hidden" />
     </section>
   );
 }

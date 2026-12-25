@@ -5,6 +5,7 @@ export const songKhoeChoTimMach: StoredArticle = {
   topic: "suc-khoe",
   title: "Ăn uống và sinh hoạt tốt cho tim mạch",
   summary: "Bớt muối, không hút thuốc, vận động đều, đo huyết áp và uống thuốc đúng chỉ định.",
+  image: "/images/articles/song-khoe-cho-tim-mach.webp",
   updatedAt: "2026-12-24",
   legacySlugs: [
     "phong-va-chua-benh-lien-quan-den-tim-mach",

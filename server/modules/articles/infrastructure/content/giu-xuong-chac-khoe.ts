@@ -5,6 +5,7 @@ export const giuXuongChacKhoe: StoredArticle = {
   topic: "suc-khoe",
   title: "Giữ xương chắc khỏe và phòng té ngã",
   summary: "Canxi, vitamin D, tập sức mạnh và một ngôi nhà an toàn giúp giảm nguy cơ gãy xương khi lớn tuổi.",
+  image: "/images/articles/giu-xuong-chac-khoe.webp",
   updatedAt: "2026-12-24",
   legacySlugs: [
     "doi-pho-voi-benh-loang-xuong-va-thoai-hoa-sun-khop",

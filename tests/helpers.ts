@@ -1,9 +1,12 @@
 import path from "node:path";
 import { createApp, type Platform } from "../server/app";
+import { createSession } from "../server/http/admin-auth";
 import { openSqlite } from "../server/platform/node/sqlite-database";
 import type { CreateOrder } from "../shared/contracts";
 
 export const ADMIN_TOKEN = "test-admin-token-0123456789";
+
+export const adminHeaders = { Authorization: `Bearer ${await createSession(ADMIN_TOKEN)}` };
 
 export function createTestApp(overrides: Partial<Platform> = {}, { shop = true } = {}) {
   const db = openSqlite(":memory:", path.resolve("migrations"));

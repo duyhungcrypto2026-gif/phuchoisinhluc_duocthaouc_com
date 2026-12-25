@@ -1,5 +1,8 @@
+import { existsSync } from "node:fs";
 import { expect, test } from "vitest";
+import { findIssues } from "../server/modules/articles/domain/content-rules";
 import { articles } from "../server/modules/articles/infrastructure/content";
+import { articleTopicSchema } from "../shared/contracts";
 import { createTestApp } from "./helpers";
 
 const app = createTestApp();
@@ -32,13 +35,13 @@ test("mỗi bài cũ chuyển hướng tới đúng một bài mới", async () 
   }
 });
 
-// Cụm từ quảng cáo thực phẩm không được dùng. Đây là lưới chặn cơ bản, không thay việc đọc duyệt.
-const FORBIDDEN = /thần dược|thần hiệu|đặc trị|chữa dứt|trị dứt|khỏi hẳn|khỏi 100%|cam kết khỏi|tốt nhất|số một|duy nhất|hiệu quả cao/i;
+test("mọi chủ đề đều có bài, slug không trùng", () => {
+  expect(new Set(articles.map((article) => article.slug)).size).toBe(articles.length);
+  expect(new Set(articles.map((article) => article.topic))).toEqual(new Set(articleTopicSchema.options));
+});
 
-test.each(articles.map((article) => [article.slug, article] as const))("%s có nguồn và không dùng lời quảng cáo bị cấm", (_, article) => {
-  const text = `${article.title}\n${article.summary}\n${article.body}`;
-  expect(text).not.toMatch(FORBIDDEN);
-  expect(text).not.toMatch(/\/san-pham|shopee|0935|0988/i);
-  expect(article.sources.length).toBeGreaterThan(0);
-  expect(article.body).toMatch(/bác sĩ|đi khám|115/i);
+test.each(articles.map((article) => [article.slug, article] as const))("%s đạt luật nội dung và có hình minh hoạ riêng", (slug, article) => {
+  expect(findIssues(article)).toEqual([]);
+  expect(article.image).toBe(`/images/articles/${slug}.webp`);
+  expect(existsSync(`public${article.image}`) && existsSync(`public/images/articles/${slug}-600.webp`)).toBe(true);
 });

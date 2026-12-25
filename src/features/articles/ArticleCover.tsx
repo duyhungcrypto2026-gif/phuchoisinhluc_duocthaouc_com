@@ -1,31 +1,38 @@
-import { Activity, Bone, BookOpen, Brain, Bug, Droplet, Flame, HeartPulse, Pill, Ribbon, Scissors, ShieldCheck, Siren, Sparkles, UserRound, Wind, type LucideIcon } from "lucide-react";
-import type { ArticleSummary } from "../../../shared/contracts";
+import { Apple, CookingPot, Footprints, HeartPulse, ShieldCheck, ShoppingBasket, UsersRound, type LucideIcon } from "lucide-react";
+import type { ArticleSummary, ArticleTopic } from "../../../shared/contracts";
+import { articleSrcSet } from "../../../shared/images";
 
-/** Bài chưa có ảnh thật thì dùng hình vẽ, để danh sách vẫn đều nhau. */
-const ICONS: Record<string, LucideIcon> = {
-  "nhan-biet-dot-quy": Siren,
-  "an-uong-khi-bi-dai-thao-duong": Droplet,
-  "cham-soc-khop-va-benh-gut": Activity,
-  "giu-xuong-chac-khoe": Bone,
-  "song-khoe-cho-tim-mach": HeartPulse,
-  "cham-soc-khi-viem-mui-xoang": Wind,
-  "giam-trao-nguoc-da-day": Flame,
-  "vi-khuan-hp-dieu-can-biet": Bug,
-  "tuyen-giap-va-i-ot": Pill,
-  "cham-soc-da-mun": Sparkles,
-  "gau-va-rung-toc": Scissors,
-  "khi-ban-hoac-nguoi-than-tram-cam": Brain,
-  "benh-do-virus-va-khang-sinh": Pill,
-  "ung-thu-phat-hien-som-va-dinh-duong": Ribbon,
-  "roi-loan-cuong-duong": UserRound,
-  "kiem-tra-thuc-pham-bao-ve-suc-khoe": ShieldCheck,
+export const TOPIC_ICONS: Record<ArticleTopic, LucideIcon> = {
+  "an-uong": Apple,
+  "nguyen-lieu": ShoppingBasket,
+  "vao-bep": CookingPot,
+  "an-toan": ShieldCheck,
+  "loi-song": Footprints,
+  "gia-dinh": UsersRound,
+  "suc-khoe": HeartPulse,
 };
 
-export function ArticleCover({ article }: { article: ArticleSummary }) {
-  if (article.image) return <img src={article.image} alt="" width={800} height={450} loading="lazy" decoding="async" className="aspect-video w-full bg-mist object-cover" />;
-  const Icon = ICONS[article.slug] ?? BookOpen;
+type Props = { article: Pick<ArticleSummary, "image" | "topic">; sizes?: string; eager?: boolean; className?: string };
+
+export function ArticleCover({ article, sizes = "(min-width: 1024px) 22rem, (min-width: 640px) 50vw, 100vw", eager, className = "" }: Props) {
+  if (article.image)
+    return (
+      <img
+        src={article.image}
+        srcSet={articleSrcSet(article.image)}
+        sizes={sizes}
+        alt=""
+        width={1200}
+        height={675}
+        loading={eager ? "eager" : "lazy"}
+        fetchPriority={eager ? "high" : undefined}
+        decoding="async"
+        className={`aspect-video w-full bg-mist object-cover ${className}`}
+      />
+    );
+  const Icon = TOPIC_ICONS[article.topic];
   return (
-    <div className="grid aspect-video w-full place-items-center overflow-hidden bg-mist text-forest">
+    <div className={`grid aspect-video w-full place-items-center overflow-hidden bg-mist text-forest ${className}`}>
       <span className="grid aspect-square h-[62%] place-items-center rounded-full bg-white">
         <Icon className="size-[52%]" strokeWidth={1.25} aria-hidden />
       </span>

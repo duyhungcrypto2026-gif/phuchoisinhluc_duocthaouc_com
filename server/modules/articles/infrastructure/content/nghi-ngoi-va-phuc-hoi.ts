@@ -2,10 +2,10 @@ import type { StoredArticle } from "../../application/ports";
 
 export const nghiNgoiVaPhucHoi: StoredArticle = {
   slug: "nghi-ngoi-va-phuc-hoi",
-  topic: "an-uong",
+  topic: "loi-song",
   title: "Nghỉ ngơi và phục hồi theo tinh thần dưỡng âm",
   summary: "Dưỡng âm trong quan niệm phương Đông nhắc ta biết chậm lại. Đây là những thói quen ngủ, nghỉ và vận động có thể làm ngay.",
-  image: "/images/articles/nghi-ngoi.webp",
+  image: "/images/articles/nghi-ngoi-va-phuc-hoi.webp",
   updatedAt: "2026-12-24",
   legacySlugs: [
     "nghe-thuat-duong-p1",

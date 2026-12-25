@@ -5,6 +5,7 @@ export const gauVaRungToc: StoredArticle = {
   topic: "suc-khoe",
   title: "Gàu và rụng tóc: chăm sóc đúng cách",
   summary: "Cách dùng dầu gội trị gàu, chăm tóc nhẹ nhàng, ăn đủ chất và khi nào nên khám da liễu.",
+  image: "/images/articles/gau-va-rung-toc.webp",
   updatedAt: "2026-12-24",
   legacySlugs: [
     "tri-gau-va-rung-toc",

@@ -5,6 +5,7 @@ export const khiBanHoacNguoiThanTramCam: StoredArticle = {
   topic: "suc-khoe",
   title: "Khi bạn hoặc người thân có dấu hiệu trầm cảm",
   summary: "Trầm cảm là bệnh có thể điều trị. Cách nhận biết, nơi tìm hỗ trợ và điều người thân có thể làm.",
+  image: "/images/articles/khi-ban-hoac-nguoi-than-tram-cam.webp",
   updatedAt: "2026-12-24",
   legacySlugs: [
     "bi-tram-cam-phai-lam-sao",

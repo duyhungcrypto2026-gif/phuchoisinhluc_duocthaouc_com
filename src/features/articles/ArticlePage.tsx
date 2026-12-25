@@ -3,6 +3,7 @@ import { Info, List } from "lucide-react";
 import { useParams } from "react-router";
 import { ARTICLE_TOPICS } from "../../../shared/constants";
 import type { ArticleSummary } from "../../../shared/contracts";
+import { isAiImage } from "../../../shared/images";
 import { site } from "../../../shared/site";
 import { Breadcrumbs } from "../../shared/ui/PageHeader";
 import { headingId, headingsOf, RichText } from "../../shared/ui/RichText";
@@ -10,6 +11,7 @@ import { SectionHeading } from "../../shared/ui/SectionHeading";
 import { LoadError, Loading } from "../../shared/ui/Status";
 import { usePageTitle } from "../../shared/usePageTitle";
 import { ArticleGrid, ReadingTime } from "./ArticleCard";
+import { ArticleCover } from "./ArticleCover";
 import { articleQuery, articlesQuery } from "./queries";
 
 const formatDate = (date: string) => date.split("-").reverse().join("/");
@@ -37,7 +39,12 @@ export function ArticlePage() {
           <ReadingTime minutes={article.minutes} />
           <span>{article.sources.length} nguồn tham khảo</span>
         </p>
-        {article.image && <img src={article.image} alt="" width={800} height={450} fetchPriority="high" className="mt-6 aspect-video w-full rounded-lg bg-mist object-cover" />}
+        {article.image && (
+          <figure className="mt-6">
+            <ArticleCover article={article} sizes="(min-width: 768px) 45rem, 100vw" eager className="rounded-lg" />
+            {isAiImage(article.image) && <figcaption className="mt-2 text-sm text-muted">Ảnh minh hoạ do AI tạo.</figcaption>}
+          </figure>
+        )}
         <p className="mt-6 text-xl leading-relaxed">{article.summary}</p>
         {headings.length > 2 && (
           <nav aria-labelledby="muc-luc" className="mt-6 rounded-lg border border-line bg-cream px-5 py-4">
@@ -59,7 +66,10 @@ export function ArticlePage() {
         <RichText text={article.body} />
         <p className="mt-8 flex gap-3 rounded-lg bg-mist px-5 py-4">
           <Info className="mt-0.5 size-5 shrink-0 text-forest" aria-hidden />
-          {site.articleNotice}
+          <span>
+            {site.articleNotice}
+            {article.aiWritten && " Bài được viết với sự hỗ trợ của AI và do ban quản trị duyệt trước khi đăng."}
+          </span>
         </p>
         <section className="mt-8 border-t border-line pt-6">
           <h2 className="text-xl">Nguồn tham khảo</h2>

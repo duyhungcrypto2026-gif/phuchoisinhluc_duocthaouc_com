@@ -5,7 +5,7 @@ export const buaAnCanBang: StoredArticle = {
   topic: "an-uong",
   title: "Bữa ăn cân bằng gồm những gì?",
   summary: "Gợi ý chia đĩa ăn, lượng rau, muối và đường theo khuyến nghị của Tổ chức Y tế Thế giới, kèm cách nhận biết mình đang ăn uống ổn.",
-  image: "/images/articles/rau-cu.webp",
+  image: "/images/articles/bua-an-can-bang.webp",
   updatedAt: "2026-12-24",
   legacySlugs: [
     "nao-la-1-co-quan-binh",

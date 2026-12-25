@@ -2,10 +2,10 @@ import type { StoredArticle } from "../../application/ports";
 
 export const canhRauCuDuongSinh: StoredArticle = {
   slug: "canh-rau-cu-duong-sinh",
-  topic: "nguyen-lieu",
+  topic: "vao-bep",
   title: "Canh rau củ dưỡng sinh nấu tại nhà",
   summary: "Cách nấu canh từ củ cải, cà rốt, ngưu bàng và nấm đông cô, cùng những hiểu lầm thường gặp về món canh này.",
-  image: "/images/articles/canh-rau-cu.webp",
+  image: "/images/articles/canh-rau-cu-duong-sinh.webp",
   updatedAt: "2026-12-24",
   legacySlugs: [
     "canh-duong-sinh-dieu-ky",

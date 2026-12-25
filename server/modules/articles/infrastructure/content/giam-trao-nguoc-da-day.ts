@@ -5,6 +5,7 @@ export const giamTraoNguocDaDay: StoredArticle = {
   topic: "suc-khoe",
   title: "Giảm khó chịu vì trào ngược dạ dày",
   summary: "Ăn bữa nhỏ, không ăn sát giờ ngủ, kê cao đầu giường và biết khi nào cần gặp bác sĩ.",
+  image: "/images/articles/giam-trao-nguoc-da-day.webp",
   updatedAt: "2026-12-24",
   legacySlugs: [
     "trao-nguoc-da-day-qua-de-de-giai-quyet",
@@ -28,7 +29,7 @@ Trào ngược xảy ra khi axit từ dạ dày đi ngược lên thực quản,
 - Hút thuốc và uống nhiều rượu bia.
 - Mặc đồ bó sát vùng bụng.
 - Ăn đồ chua, cay hoặc nhiều dầu mỡ nếu chúng làm bạn khó chịu hơn. Mơ muối hay giấm cũng nằm trong nhóm này với một số người.
-- Tự ngừng thuốc bác sĩ đã kê.
+- Tự ý thay đổi thuốc bác sĩ đã kê.
 
 ## Gặp bác sĩ khi
 

@@ -14,7 +14,7 @@
     "test": "vitest run",
     "check": "npm run typecheck && npm test && npm run build",
     "cf:migrate:local": "wrangler d1 migrations apply DB --local",
-    "cf:dev": "npm run build && npm run cf:migrate:local && wrangler dev",
+    "cf:dev": "npm run build && npm run cf:migrate:local && wrangler dev --local",
     "import:products": "tsx scripts/import-products.ts"
   },
   "dependencies": {

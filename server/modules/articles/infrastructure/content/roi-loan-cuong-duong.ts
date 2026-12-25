@@ -5,6 +5,7 @@ export const roiLoanCuongDuong: StoredArticle = {
   topic: "suc-khoe",
   title: "Rối loạn cương dương: đừng ngại đi khám",
   summary: "Nguyên nhân thường gặp, thói quen có ích và rủi ro của rượu thuốc, viên uống không rõ nguồn gốc.",
+  image: "/images/articles/roi-loan-cuong-duong.webp",
   updatedAt: "2026-12-24",
   legacySlugs: [
     "hanh-phuc-don-chao-con-yeu-nho-ap-dung-giai-phap-tong-hop-chua-liet-duong",

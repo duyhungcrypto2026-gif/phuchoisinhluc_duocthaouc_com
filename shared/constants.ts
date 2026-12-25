@@ -21,7 +21,11 @@ export const ORDER_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
 };
 
 export const ARTICLE_TOPICS: Record<ArticleTopic, string> = {
-  "an-uong": "Ăn uống và nghỉ ngơi",
-  "nguyen-lieu": "Nguyên liệu và cách chọn mua",
+  "an-uong": "Ăn uống cân bằng",
+  "nguyen-lieu": "Nguyên liệu",
+  "vao-bep": "Vào bếp",
+  "an-toan": "An toàn thực phẩm",
+  "loi-song": "Vận động và nghỉ ngơi",
+  "gia-dinh": "Dinh dưỡng theo lứa tuổi",
   "suc-khoe": "Kiến thức sức khỏe",
 };

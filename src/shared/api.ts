@@ -1,4 +1,4 @@
-import type { ApiError, Article, ArticleSummary, Category, CreateOrder, Order, OrderPage, OrderLookup, OrderReceipt, OrderStatus, OrderTracking, Product, ProductPage, ProductPatch, PublicProduct, PublicProductPage, PublicProductSummary, Store, StoreInput, Tag } from "../../shared/contracts";
+import type { AdminSignIn, ApiError, Article, ArticleIdeaInput, ArticleImageUpload, ArticleInput, ArticleQueue, ArticleSummary, Category, CreateOrder, ManagedArticle, Order, OrderPage, OrderLookup, OrderReceipt, OrderStatus, OrderTracking, Product, ProductPage, ProductPatch, PublicProduct, PublicProductPage, PublicProductSummary, Store, StoreInput, Tag } from "../../shared/contracts";
 
 export class RequestError extends Error {
   constructor(
@@ -54,14 +54,40 @@ export const api = {
   trackOrder: (lookup: OrderLookup) => request<OrderTracking>("/orders/lookup", { method: "POST", body: lookup }),
 };
 
-export const adminApi = (token: string) => ({
-  orders: (query: Query) => request<OrderPage>(`/admin/orders${search(query)}`, { token }),
-  exportOrders: (query: Query) => request<Blob>(`/admin/orders.csv${search(query)}`, { token }),
-  changeStatus: (id: string, status: OrderStatus) => request<Order>(`/admin/orders/${id}`, { method: "PATCH", body: { status }, token }),
-  products: (query: Query) => request<ProductPage>(`/admin/products${search(query)}`, { token }),
-  updateProduct: (slug: string, patch: ProductPatch) => request<Product>(`/admin/products/${encodeURIComponent(slug)}`, { method: "PATCH", body: patch, token }),
-  stores: () => request<Store[]>("/admin/stores", { token }),
-  addStore: (store: StoreInput) => request<Store>("/admin/stores", { method: "POST", body: store, token }),
-  updateStore: (id: string, store: StoreInput) => request<Store>(`/admin/stores/${encodeURIComponent(id)}`, { method: "PUT", body: store, token }),
-  removeStore: (id: string) => request<null>(`/admin/stores/${encodeURIComponent(id)}`, { method: "DELETE", token }),
-});
+export const signIn = (credentials: AdminSignIn) => request<{ token: string }>("/admin/session", { method: "POST", body: credentials });
+
+/** onExpired chạy khi máy chủ báo phiên đăng nhập đã hết. */
+export const adminApi = (token: string, onExpired: () => void) => {
+  const call = async <Result>(path: string, init: { method?: string; body?: unknown } = {}): Promise<Result> => {
+    try {
+      return await request<Result>(`/admin${path}`, { ...init, token });
+    } catch (error) {
+      if (error instanceof RequestError && error.status === 401) onExpired();
+      throw error;
+    }
+  };
+  return {
+    orders: (query: Query) => call<OrderPage>(`/orders${search(query)}`),
+    exportOrders: (query: Query) => call<Blob>(`/orders.csv${search(query)}`),
+    changeStatus: (id: string, status: OrderStatus) => call<Order>(`/orders/${id}`, { method: "PATCH", body: { status } }),
+    products: (query: Query) => call<ProductPage>(`/products${search(query)}`),
+    updateProduct: (slug: string, patch: ProductPatch) => call<Product>(`/products/${encodeURIComponent(slug)}`, { method: "PATCH", body: patch }),
+    stores: () => call<Store[]>("/stores"),
+    addStore: (store: StoreInput) => call<Store>("/stores", { method: "POST", body: store }),
+    updateStore: (id: string, store: StoreInput) => call<Store>(`/stores/${encodeURIComponent(id)}`, { method: "PUT", body: store }),
+    removeStore: (id: string) => call<null>(`/stores/${encodeURIComponent(id)}`, { method: "DELETE" }),
+    articles: () => call<ManagedArticle[]>("/articles"),
+    addArticle: (article: ArticleInput) => call<ManagedArticle>("/articles", { method: "POST", body: article }),
+    updateArticle: (slug: string, article: ArticleInput) => call<ManagedArticle>(`/articles/${encodeURIComponent(slug)}`, { method: "PUT", body: article }),
+    removeArticle: (slug: string) => call<null>(`/articles/${encodeURIComponent(slug)}`, { method: "DELETE" }),
+    uploadImage: (image: ArticleImageUpload) => call<{ image: string }>("/article-images", { method: "POST", body: image }),
+    drawImage: (description: string) => call<{ image: string }>("/article-images/draw", { method: "POST", body: { description } }),
+    ideas: () => call<ArticleQueue>("/article-ideas"),
+    addIdea: (idea: ArticleIdeaInput) => call<ArticleQueue>("/article-ideas", { method: "POST", body: idea }),
+    suggestIdeas: () => call<ArticleQueue>("/article-ideas/suggest", { method: "POST" }),
+    setAutomatic: (automatic: boolean) => call<ArticleQueue>("/article-ideas", { method: "PATCH", body: { automatic } }),
+    writeIdea: (id: string) => call<ManagedArticle>(`/article-ideas/${encodeURIComponent(id)}/write`, { method: "POST" }),
+    removeIdea: (id: string) => call<null>(`/article-ideas/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  };
+};
+export type AdminApi = ReturnType<typeof adminApi>;

@@ -1,10 +1,19 @@
+import type { Ai } from "../../kernel/ai";
+import type { Database } from "../../kernel/database";
+import { ArticleEditor } from "./application/article-editor";
 import { ArticleService } from "./application/article-service";
-import { articleRoutes } from "./http/routes";
-import { FileArticleRepository } from "./infrastructure/file-article-repository";
+import { ArticleWriter } from "./application/article-writer";
+import { articleAdminRoutes, articleRoutes } from "./http/routes";
+import { SqlArticleRepository } from "./infrastructure/sql-article-repository";
+import { SqlIdeaRepository } from "./infrastructure/sql-idea-repository";
+import { WebSourceReader } from "./infrastructure/web-source-reader";
 
 export type { ArticleService };
 
-export function createArticlesModule() {
-  const service = new ArticleService(new FileArticleRepository());
-  return { service, routes: articleRoutes(service) };
+export function createArticlesModule(db: Database, ai?: Ai) {
+  const repository = new SqlArticleRepository(db);
+  const service = new ArticleService(repository);
+  const editor = new ArticleEditor(repository);
+  const writer = new ArticleWriter(new SqlIdeaRepository(db), editor, new WebSourceReader(), ai);
+  return { service, writer, routes: articleRoutes(service), adminRoutes: articleAdminRoutes(editor, writer) };
 }

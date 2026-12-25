@@ -136,7 +136,7 @@ const CHANNELS = [
 /** Dải liên hệ cuối trang. Trang nơi bán và trang quản trị đã có sẵn nội dung này hoặc không cần. */
 function ContactBand() {
   const { pathname } = useLocation();
-  if (SHOP_ENABLED || pathname.startsWith("/lien-he") || pathname.startsWith("/quan-tri")) return <div className="mt-16" />;
+  if (SHOP_ENABLED || pathname.startsWith("/lien-he") || pathname.startsWith("/admin")) return <div className="mt-16" />;
   return (
     <section className="mt-16 border-t border-line bg-cream">
       <div className="container-page flex flex-col gap-5 py-8 md:flex-row md:items-center md:justify-between">

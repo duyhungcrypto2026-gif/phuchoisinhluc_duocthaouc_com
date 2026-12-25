@@ -5,7 +5,7 @@ export const traMu: StoredArticle = {
   topic: "nguyen-lieu",
   title: "Trà Mu: thành phần, cách pha và ai cần thận trọng",
   summary: "Trà Mu phối nhiều loại thảo mộc như quế, gừng, cam thảo. Tìm hiểu hương vị, cách pha và lưu ý trước khi uống.",
-  image: "/images/articles/tra-thao-moc.webp",
+  image: "/images/articles/tra-mu.webp",
   updatedAt: "2026-12-24",
   legacySlugs: [
     "su-ket-hop-hoan-hao-cua-16-loai-thao-moc-tra-mu",

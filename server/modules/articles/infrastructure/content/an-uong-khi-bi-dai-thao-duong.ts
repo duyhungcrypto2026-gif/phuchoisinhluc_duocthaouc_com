@@ -5,6 +5,7 @@ export const anUongKhiBiDaiThaoDuong: StoredArticle = {
   topic: "suc-khoe",
   title: "Ăn uống khi sống chung với đái tháo đường",
   summary: "Cách chọn tinh bột, chia bữa ăn và theo dõi đường huyết. Không tự giảm hoặc ngừng insulin và thuốc.",
+  image: "/images/articles/an-uong-khi-bi-dai-thao-duong.webp",
   updatedAt: "2026-12-24",
   legacySlugs: [
     "chua-benh-tieu-duong-voi-thuc-duong-hien-dai-phan-1",

@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
 import type { ApiError, OrderPage, OrderReceipt } from "../shared/contracts";
-import { ADMIN_TOKEN, createTestApp, json, orderInput } from "./helpers";
+import { adminHeaders, createTestApp, json, orderInput } from "./helpers";
 
-const auth = { Authorization: `Bearer ${ADMIN_TOKEN}` };
+const auth = adminHeaders;
 const errorOf = async (response: Response) => ((await response.json()) as ApiError).error;
 
 test("đặt hàng, gửi lại không tạo đơn thứ hai, rồi xử lý đơn", async () => {
@@ -75,7 +75,7 @@ test("quản trị tìm đơn và xuất tệp CSV an toàn", async () => {
 });
 
 test("giới hạn số lần đặt hàng", async () => {
-  const app = createTestApp({ allowOrder: async () => false });
+  const app = createTestApp({ allowAttempt: async () => false });
   expect((await app.request("/api/orders", json(orderInput()))).status).toBe(429);
 });
 

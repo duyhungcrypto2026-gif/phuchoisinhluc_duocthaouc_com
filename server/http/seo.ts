@@ -44,10 +44,10 @@ export async function resolveMeta(url: URL, { catalog, articles, shop }: PageSer
   if (path === "/video") return page("Video nấu ăn", { description: "Video nấu món thực dưỡng tại nhà từ kênh Thực Dưỡng Ngày Nay.", image: videos[0]?.image });
   if (path === "/tim-kiem") return page("Tìm kiếm", { noindex: true });
   if (path === "/lien-he") return page("Liên hệ và nơi bán", { description: "Danh sách cửa hàng và trang bán sản phẩm theo khu vực, kèm địa chỉ và số điện thoại." });
-  if (path === "/bai-viet") return page("Bài viết", { description: "Cách nấu ăn, chọn nguyên liệu và kiến thức sức khỏe có dẫn nguồn." });
+  if (path === "/bai-viet") return page("Bài viết", { description: "Ăn uống cân bằng, nấu nướng, an toàn thực phẩm, vận động, nghỉ ngơi và kiến thức sức khỏe có dẫn nguồn." });
   if (path === "/gio-hang") return page("Giỏ hàng", { noindex: true });
   if (path === "/dat-hang" || path === "/dat-hang/hoan-tat") return page("Đặt hàng", { noindex: true });
-  if (path === "/quan-tri") return page("Quản trị", { noindex: true });
+  if (path === "/admin") return page("Quản trị", { noindex: true });
   const slug = /^\/san-pham\/([^/]+)$/.exec(path)?.[1];
   if (slug) {
     try {

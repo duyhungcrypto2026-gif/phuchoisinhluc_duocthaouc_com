@@ -5,21 +5,38 @@ import type { ArticleRepository } from "./ports";
 const WORDS_PER_MINUTE = 200;
 const readingMinutes = (body: string) => Math.max(1, Math.round(body.trim().split(/\s+/).length / WORDS_PER_MINUTE));
 
+/** Phần khách đọc: bài có sẵn trong mã, cộng với bài đã đăng từ trang quản trị. */
 export class ArticleService {
   constructor(private readonly repository: ArticleRepository) {}
 
   async listArticles(): Promise<ArticleSummary[]> {
-    return (await this.repository.list()).map(({ slug, topic, title, summary, image, body }) => ({ slug, topic, title, summary, image, minutes: readingMinutes(body) }));
+    return (await this.published()).map(({ slug, topic, title, summary, image, minutes }) => ({ slug, topic, title, summary, image, minutes }));
   }
 
   async getArticle(slug: string): Promise<Article> {
-    const found = (await this.repository.list()).find((article) => article.slug === slug);
+    const found = (await this.published()).find((article) => article.slug === slug);
     if (!found) throw new AppError("not_found", "Không tìm thấy bài viết này.");
-    const { legacySlugs: _, ...article } = found;
-    return { ...article, minutes: readingMinutes(article.body) };
+    return found;
   }
 
-  async findReplacement(legacySlug: string): Promise<string | null> {
-    return (await this.repository.list()).find((article) => article.legacySlugs.includes(legacySlug))?.slug ?? null;
+  findImage(id: string) {
+    return this.repository.findImage(id);
+  }
+
+  findReplacement(legacySlug: string): string | null {
+    return this.repository.builtIn().find((article) => article.legacySlugs.includes(legacySlug))?.slug ?? null;
+  }
+
+  private async published(): Promise<Article[]> {
+    const builtIn = this.repository.builtIn();
+    const saved = new Map((await this.repository.saved()).map((article) => [article.slug, article]));
+    const originals = builtIn.map(({ legacySlugs: _, ...article }) => {
+      const edited = saved.get(article.slug);
+      saved.delete(article.slug);
+      return edited ?? { ...article, aiWritten: false, status: "published" };
+    });
+    return [...saved.values(), ...originals]
+      .filter((article) => article.status === "published")
+      .map(({ slug, topic, title, summary, image, updatedAt, body, sources, aiWritten }) => ({ slug, topic, title, summary, image, updatedAt, body, sources, aiWritten, minutes: readingMinutes(body) }));
   }
 }

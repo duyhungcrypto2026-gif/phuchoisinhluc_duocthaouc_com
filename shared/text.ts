@@ -6,3 +6,5 @@ export const foldText = (value: string) =>
     .toLowerCase()
     .replace(/\s+/g, " ")
     .trim();
+
+export const slugify = (value: string) => foldText(value).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");

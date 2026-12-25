@@ -53,7 +53,7 @@ export const router = createBrowserRouter([
       { path: "/tim-kiem", lazy: async () => ({ Component: (await import("../features/search/SearchPage")).SearchPage }) },
       { path: "/lien-he", lazy: async () => ({ Component: (await import("../features/contact/ContactPage")).ContactPage }) },
       ...(SHOP_ENABLED ? shopRoutes : []),
-      { path: "/quan-tri", lazy: async () => ({ Component: (await import("../features/admin/AdminPage")).AdminPage }) },
+      { path: "/admin", lazy: async () => ({ Component: (await import("../features/admin/AdminPage")).AdminPage }) },
       { path: "*", Component: NotFound },
     ],
   },
