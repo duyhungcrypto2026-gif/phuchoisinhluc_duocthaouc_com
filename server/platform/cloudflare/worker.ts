@@ -45,6 +45,6 @@ export default {
     return app.fetch(request, env, context);
   },
   async scheduled(_event, env) {
-    await runSchedule({ db: d1Database(env.DB), ai: env.AI && workersAi(env.AI) });
+    await runSchedule({ db: d1Database(env.DB), ai: env.AI && workersAi(env.AI), adminToken: env.ADMIN_TOKEN });
   },
 } satisfies ExportedHandler<Env>;

@@ -1,12 +1,14 @@
 import { AppError } from "../kernel/errors";
 import { PRODUCT_IMAGE_SIZES, srcSet } from "../../shared/images";
 import { videos } from "../../shared/videos";
+import { plainText } from "../../shared/rich-text";
 import { INITIAL_DATA_ID, type InitialData } from "../../shared/queries";
 import { home, site } from "../../shared/site";
 import type { PageServices } from "./initial-data";
 
 type PageMeta = { title: string; description: string; image?: string; noindex?: boolean; status: 200 | 404; jsonLd?: object[]; type?: "website" | "product" | "article"; canonical?: string; preload?: string };
 
+const preloadImage = (path: string) => (srcSet(path) ? `imagesrcset="${srcSet(path)}" imagesizes="${PRODUCT_IMAGE_SIZES}"` : `href="${path}"`);
 const escape = (value: string) => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 const shorten = (value: string) => (value.length > 160 ? `${value.slice(0, 157).trimEnd()}...` : value);
 const page = (title: string, extra: Partial<PageMeta> = {}): PageMeta => ({ title: `${title} | ${site.name}`, description: site.description, status: 200, ...extra });
@@ -55,8 +57,8 @@ export async function resolveMeta(url: URL, { catalog, articles, shop }: PageSer
       return page(product.name, {
         image: product.images[0],
         type: "product",
-        preload: product.images[0] && `imagesrcset="${srcSet(product.images[0])}" imagesizes="${PRODUCT_IMAGE_SIZES}"`,
-        description: shorten(product.summary || product.description) || `${product.name}. ${site.description}`,
+        preload: product.images[0] && preloadImage(product.images[0]),
+        description: shorten(product.summary || plainText(product.description)) || `${product.name}. ${site.description}`,
         jsonLd: [breadcrumb(url.origin, ["Sản phẩm", "/san-pham"], [product.name, path]), {
           "@context": "https://schema.org",
           "@type": "Product",

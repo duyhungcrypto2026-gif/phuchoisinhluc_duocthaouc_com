@@ -10,6 +10,8 @@ server/
     catalog/            Danh mục, nhãn, sản phẩm
     orders/             Đặt hàng và xử lý đơn
     stores/             Danh sách nơi bán
+    media/              Kho ảnh tải lên, lấy ảnh từ link, dọn ảnh không dùng
+    ai/                 Chọn model, khoá API đã mã hoá, các nhà cung cấp AI
     articles/           Bài viết gốc trong mã, bài thêm hoặc sửa trong D1, tự viết bài, link bài cũ
   http/                 Đăng nhập quản trị, SEO, chuyển hướng link cũ
   platform/             Cloudflare (D1, Workers AI, lịch chạy) và Node (SQLite)
@@ -39,7 +41,11 @@ Module `orders` cần giá sản phẩm nên tự khai báo cổng `ProductPrice
 
 ## Tự viết bài
 
-`ArticleWriter` nhận chủ đề từ `IdeaRepository`, đọc nguồn qua `SourceReader`, gọi cổng `Ai` trong `kernel/ai.ts`, kiểm tra bằng `domain/content-rules.ts`, rồi lưu nháp qua `ArticleEditor`. `ArticleEditor` chặn đăng khi bài còn phạm luật nội dung, dù do người hay AI viết. Muốn dùng AI của nơi khác, viết một hiện thực mới của `Ai` trong `server/platform/`. Lịch chạy gọi `runSchedule` trong `app.ts`.
+`ArticleWriter` nhận chủ đề từ `IdeaRepository`, đọc nguồn qua `SourceReader`, gọi cổng `Ai` trong `kernel/ai.ts`, kiểm tra bằng `domain/content-rules.ts`, vẽ ảnh vào kho `ImageStore`, rồi lưu qua `ArticleEditor`. Mặc định là bản nháp; chế độ Tự động đăng chỉ đăng bài đạt mọi kiểm tra. `ArticleEditor` chặn đăng khi bài còn phạm luật nội dung, dù do người hay AI viết. Model lấy từ module `ai`. Thêm nhà cung cấp: viết một hiện thực của `AiProvider` trong `server/modules/ai/infrastructure/`, khai báo trong `index.ts`, `aiProviderSchema` và `AiPanel.tsx`. Lịch chạy gọi `runSchedule` trong `app.ts`.
+
+## Nội dung soạn thảo
+
+Thân bài và mô tả sản phẩm là một chuỗi, ở một trong hai dạng: chữ đơn giản (bài gốc trong mã) hoặc JSON của trình soạn thảo. `toRichDoc` trong `shared/rich-text.ts` đưa cả hai về một dạng. Máy chủ kiểm tra bằng `rich-text-schema.ts` và bỏ mọi thứ ngoài danh sách cho phép. Trang hiện nội dung bằng `RichText.tsx`, không chèn HTML thô.
 
 ## Dữ liệu nhúng sẵn
 

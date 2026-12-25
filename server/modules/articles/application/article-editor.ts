@@ -1,10 +1,8 @@
-import type { ArticleImageUpload, ArticleInput, ManagedArticle } from "../../../../shared/contracts";
+import type { ArticleInput, ManagedArticle } from "../../../../shared/contracts";
 import { slugify } from "../../../../shared/text";
 import { AppError } from "../../../kernel/errors";
 import { findIssues } from "../domain/content-rules";
 import type { ArticleRepository, SavedArticle } from "./ports";
-
-export const imagePath = (id: string) => `/api/articles/images/${id}`;
 
 const VIETNAM_OFFSET_MS = 7 * 3_600_000;
 const today = () => new Date(Date.now() + VIETNAM_OFFSET_MS).toISOString().slice(0, 10);
@@ -53,12 +51,6 @@ export class ArticleEditor {
   async remove(slug: string) {
     if (!(await this.repository.findSaved(slug))) throw new AppError("not_found", "Không tìm thấy bài viết này.");
     await this.repository.remove(slug);
-  }
-
-  async addImage(image: ArticleImageUpload, byAi = false): Promise<{ image: string }> {
-    const id = `${byAi ? "ai-" : ""}${crypto.randomUUID()}`;
-    await this.repository.addImage(id, image);
-    return { image: imagePath(id) };
   }
 
   private async write(article: SavedArticle, builtIn: boolean) {

@@ -1,9 +1,10 @@
 import type { Article, ArticleSummary } from "../../../../shared/contracts";
+import { plainText } from "../../../../shared/rich-text";
 import { AppError } from "../../../kernel/errors";
 import type { ArticleRepository } from "./ports";
 
 const WORDS_PER_MINUTE = 200;
-const readingMinutes = (body: string) => Math.max(1, Math.round(body.trim().split(/\s+/).length / WORDS_PER_MINUTE));
+const readingMinutes = (body: string) => Math.max(1, Math.round(plainText(body).split(/\s+/).length / WORDS_PER_MINUTE));
 
 /** Phần khách đọc: bài có sẵn trong mã, cộng với bài đã đăng từ trang quản trị. */
 export class ArticleService {
@@ -19,8 +20,9 @@ export class ArticleService {
     return found;
   }
 
-  findImage(id: string) {
-    return this.repository.findImage(id);
+  /** Mọi chỗ có thể nhắc tới một ảnh đã tải lên. */
+  async imageReferences(): Promise<string[]> {
+    return (await this.repository.saved()).map((article) => `${article.image ?? ""}\n${article.body}`);
   }
 
   findReplacement(legacySlug: string): string | null {

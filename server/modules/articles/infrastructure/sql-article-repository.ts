@@ -1,4 +1,4 @@
-import type { ArticleImageUpload, ArticleStatus, ArticleTopic } from "../../../../shared/contracts";
+import type { ArticleStatus, ArticleTopic } from "../../../../shared/contracts";
 import type { Database } from "../../../kernel/database";
 import type { ArticleRepository, SavedArticle } from "../application/ports";
 import { articles } from "./content";
@@ -43,20 +43,5 @@ export class SqlArticleRepository implements ArticleRepository {
 
   async remove(slug: string) {
     await this.db.batch([{ sql: "DELETE FROM articles WHERE slug = ?", params: [slug] }]);
-  }
-
-  /** Nhân lúc thêm ảnh, dọn các ảnh cũ hơn một ngày mà không bài nào dùng. */
-  async addImage(id: string, { type, data }: ArticleImageUpload) {
-    const now = new Date();
-    const yesterday = new Date(now.getTime() - 86_400_000).toISOString();
-    await this.db.batch([
-      { sql: "DELETE FROM article_images WHERE created_at < ? AND NOT EXISTS (SELECT 1 FROM articles WHERE articles.image = '/api/articles/images/' || article_images.id)", params: [yesterday] },
-      { sql: "INSERT INTO article_images (id, type, data, created_at) VALUES (?, ?, ?, ?)", params: [id, type, data, now.toISOString()] },
-    ]);
-  }
-
-  async findImage(id: string) {
-    const [row] = await this.db.all<ArticleImageUpload>("SELECT type, data FROM article_images WHERE id = ?", [id]);
-    return row ?? null;
   }
 }

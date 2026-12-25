@@ -14,7 +14,9 @@
 - Mô tả, tên và nhãn sản phẩm: chỉ nêu thành phần, xuất xứ, cách dùng, bảo quản và lưu ý an toàn. Không nêu công dụng với bệnh, không gợi ý sản phẩm thay thuốc. `tests/product-content.test.ts` kiểm tra luật này.
 - Hai sản phẩm nhân hạt mơ sống bị ẩn vì có thể gây ngộ độc xyanua. Không bật lại.
 - Bài viết: không gắn sản phẩm với bệnh, không dùng lời kể khỏi bệnh, tên hay hình ảnh bác sĩ và người bệnh. Mỗi bài có nguồn tham khảo và nhắc đi khám khi cần. Không khuyên ngừng thuốc.
-- Hệ thống tự viết bài chỉ được lưu nháp. Không thêm đường nào tự đăng bài mà không có người duyệt. Nguồn chỉ lấy từ danh sách trong `web-source-reader.ts`.
+- Hệ thống tự viết bài mặc định lưu nháp. Chỉ tự đăng khi chủ trang bật chế độ Tự động đăng và bài đạt mọi kiểm tra; không nới các kiểm tra đó. Nguồn chỉ lấy từ danh sách trong `web-source-reader.ts`.
+- Nội dung soạn thảo lưu dạng JSON, chỉ hiện qua `src/shared/ui/RichText.tsx`. Không dùng `dangerouslySetInnerHTML`. Thêm loại nội dung mới thì sửa cả `rich-text-schema.ts`, `RichText.tsx` và `editor/extensions.ts`.
+- Khoá API của nhà cung cấp AI chỉ lưu dạng đã mã hoá, không trả về trình duyệt, không ghi log.
 - Không ghi email quản trị vào mã; `server/http/admin-auth.ts` chỉ giữ mã SHA-256.
 - Hình minh hoạ bài viết là tranh tự vẽ trong `scripts/illustrations/`. Bài mới trong mã cần một cảnh trùng slug.
 - Chạy `npm run check` trước khi kết thúc.

@@ -5,6 +5,28 @@ import type { Source } from "./ports";
 
 const topicList = Object.entries(ARTICLE_TOPICS).map(([key, name]) => `${key}: ${name}`).join("\n");
 
+type Extras = { images: number; charts: number };
+
+/** Hướng dẫn chèn hình và biểu đồ. draft-parser.ts đọc lại đúng các dấu này. */
+const extrasGuide = ({ images, charts }: Extras) => `${
+  images
+    ? `
+Được chèn tối đa ${images} hình minh hoạ vào giữa bài, ở chỗ giúp người đọc dễ hình dung. Mỗi hình là một dòng riêng, cách các đoạn một dòng trống:
+[[ẢNH: one English sentence describing objects, no people, no text | chú thích ngắn tiếng Việt]]
+`
+    : ""
+}${
+  charts
+    ? `
+Được chèn tối đa ${charts} biểu đồ hoặc sơ đồ, chỉ khi giúp hiểu nhanh hơn chữ. Mọi con số phải có trong NGUỒN. Mẫu:
+[[BIỂU ĐỒ: cột | tiêu đề | đơn vị]]
+- tên mục | con số
+[[HẾT]]
+Thay "cột" bằng "bước" khi là các bước làm (tên bước | giải thích ngắn), hoặc "số" khi là vài con số cần nhớ (ý nghĩa | con số). Mỗi biểu đồ có 2 đến 6 mục.
+`
+    : ""
+}`;
+
 const RULES = `Bạn viết bài cho một trang kiến thức dưỡng sinh bằng tiếng Việt, người đọc là gia đình bình thường, đọc trên điện thoại.
 
 Luật bắt buộc:
@@ -30,8 +52,8 @@ Một đoạn mở bài ngắn trả lời ngay câu hỏi chính.
 
 Bài dài 500 đến 800 chữ, 4 đến 6 mục. Mục cuối nói khi nào nên hỏi bác sĩ.`;
 
-export const articlePrompt = (idea: ArticleIdea, sources: Source[]): AiMessage[] => [
-  { role: "system", content: RULES },
+export const articlePrompt = (idea: ArticleIdea, sources: Source[], extras: Extras): AiMessage[] => [
+  { role: "system", content: `${RULES}\n${extrasGuide(extras)}` },
   {
     role: "user",
     content: `Chủ đề: ${ARTICLE_TOPICS[idea.topic]}\nBài cần viết: ${idea.title}\n\nNGUỒN\n${sources.map((source, index) => `<nguon so="${index + 1}" ten="${source.name}">\n${source.text}\n</nguon>`).join("\n\n")}`,
@@ -58,37 +80,6 @@ export const ideasPrompt = (titles: string[], count: number): AiMessage[] => [
 
 export const illustrationPrompt = (description: string) =>
   `${description.slice(0, 600)} Gouache still-life illustration, warm morning light, cream paper background, sage green, ochre and terracotta palette, soft shadows, simple composition. No people, no text, no letters, no logos, no pills.`;
-
-export type Draft = { title: string; summary: string; picture: string; body: string };
-
-/** Đọc câu trả lời theo mẫu trong RULES. Trả về null khi mô hình không theo mẫu. */
-export function parseDraft(answer: string): Draft | null {
-  const text = answer.replace(/^```\w*\n|\n```\s*$/g, "").replace(/\r/g, "").normalize("NFC");
-  const line = (label: string) => new RegExp(`^[*#\\s]*${label}\\s*:?[*]*\\s*:?\\s*(.+)$`, "im").exec(text)?.[1]?.replace(/^\*+|\*+$/g, "").trim() ?? "";
-  const start = /^[*#\s]*NỘI DUNG\s*:?[*]*\s*:?[ \t]*/im.exec(text);
-  const title = line("TIÊU ĐỀ");
-  const summary = line("TÓM TẮT");
-  if (!start || !title || !summary) return null;
-  return { title, summary, picture: line("ẢNH"), body: tidyBody(text.slice(start.index + start[0].length)) };
-}
-
-/** Đưa cách trình bày thường gặp của mô hình về đúng dạng mà trang hiển thị được. */
-function tidyBody(body: string) {
-  const lines = body.split("\n").map((line) => line.trim().replace(/^#{1,6}\s+/, "## ").replace(/^(?:[*•]|\d+[.)])\s+/, "- "));
-  let result = "";
-  let previous = "";
-  for (const line of lines) {
-    if (!line) {
-      previous = "";
-      continue;
-    }
-    const sameList = line.startsWith("- ") && previous.startsWith("- ");
-    result += result ? (sameList ? "\n" : "\n\n") : "";
-    result += line;
-    previous = line;
-  }
-  return result;
-}
 
 export function parseIdeas(answer: string): { topic: ArticleTopic; title: string; searchTerm: string }[] {
   return answer.split("\n").flatMap((line) => {

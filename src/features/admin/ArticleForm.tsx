@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import type { ArticleInput, ArticleStatus, ManagedArticle } from "../../../shared/contracts";
 import { RequestError, type AdminApi } from "../../shared/api";
 import { button } from "../../shared/ui/button";
@@ -7,13 +7,14 @@ import { Field } from "../../shared/ui/Field";
 import { RichText } from "../../shared/ui/RichText";
 import { ArticleCover } from "../articles/ArticleCover";
 import { ideasKey } from "./IdeasPanel";
-import { prepareImage } from "./resize-image";
+import { ImageAdder } from "./ImageAdder";
+import { LazyEditor } from "./LazyEditor";
 import { TextArea } from "./TextArea";
 import { TopicSelect } from "./TopicSelect";
+import { DISCARD_QUESTION, useUnsavedWarning } from "./useUnsavedWarning";
 
 type Draft = Omit<ArticleInput, "status">;
 const EMPTY: Draft = { topic: "an-uong", title: "", summary: "", body: "", sources: [{ name: "", url: "" }] };
-const DISCARD = "Bỏ những thay đổi chưa lưu?";
 
 /** onClose nhận câu báo kết quả khi đã lưu hoặc xoá. */
 export function ArticleForm({ api, article, onClose }: { api: AdminApi; article?: ManagedArticle; onClose(result?: string): void }) {
@@ -21,17 +22,13 @@ export function ArticleForm({ api, article, onClose }: { api: AdminApi; article?
   const [draft, setDraft] = useState<Draft>(() => (article ? { topic: article.topic, title: article.title, summary: article.summary, body: article.body, image: article.image, sources: article.sources } : EMPTY));
   const [changed, setChanged] = useState(false);
   const [preview, setPreview] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const change = (patch: Partial<Draft>) => {
     setDraft((current) => ({ ...current, ...patch }));
     setChanged(true);
   };
 
-  useEffect(() => {
-    if (!changed) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [changed]);
+  useUnsavedWarning(changed);
 
   const save = useMutation({
     mutationFn: (status: ArticleStatus) => {
@@ -50,7 +47,7 @@ export function ArticleForm({ api, article, onClose }: { api: AdminApi; article?
       onClose(article!.builtIn ? `Đã trở về bản gốc của "${article!.title}".` : `Đã xoá "${article!.title}".`);
     },
   });
-  const busy = save.isPending || remove.isPending;
+  const busy = save.isPending || remove.isPending || uploading;
   const error = save.error ?? remove.error;
   const fields = error instanceof RequestError ? error.fields : {};
   const published = article?.status === "published";
@@ -61,12 +58,12 @@ export function ArticleForm({ api, article, onClose }: { api: AdminApi; article?
   };
   const removeQuestion = article?.builtIn ? "Bỏ bản đã sửa và trở về bài gốc?" : `Xoá bài "${article?.title}"? Không thể khôi phục.`;
   return (
-    <form onSubmit={submit} noValidate className="mx-auto mt-3 grid max-w-3xl gap-5">
+    <form onSubmit={submit} noValidate className="mx-auto mt-3 grid max-w-3xl grid-cols-1 gap-5">
       <div className="flex flex-wrap items-center justify-between gap-x-4">
-        <button type="button" onClick={() => (!changed || window.confirm(DISCARD)) && onClose()} className="min-h-11 text-forest underline underline-offset-4">
+        <button type="button" onClick={() => (!changed || window.confirm(DISCARD_QUESTION)) && onClose()} className="min-h-11 text-forest underline underline-offset-4">
           Quay lại danh sách
         </button>
-        <button type="button" aria-pressed={preview} onClick={() => setPreview(!preview)} className="min-h-11 font-bold text-forest underline underline-offset-4">
+        <button type="button" aria-pressed={preview} disabled={uploading} onClick={() => setPreview(!preview)} className="min-h-11 font-bold text-forest underline underline-offset-4">
           {preview ? "Sửa tiếp" : "Xem trước"}
         </button>
       </div>
@@ -86,15 +83,7 @@ export function ArticleForm({ api, article, onClose }: { api: AdminApi; article?
           <TopicSelect id="topic" value={draft.topic} onChange={(event) => change({ topic: event.target.value as Draft["topic"] })} />
           <TextArea name="summary" label="Tóm tắt" rows={3} maxLength={300} value={draft.summary} onChange={(event) => change({ summary: event.target.value })} error={fields.summary} />
           <ImagePicker api={api} draft={draft} onChange={(image) => change({ image })} />
-          <TextArea
-            name="body"
-            label="Nội dung"
-            hint="Cách nhau một dòng trống là một đoạn. Dòng bắt đầu bằng ## là tiêu đề mục, bằng dấu - là danh sách. **Chữ** là in đậm."
-            rows={20}
-            value={draft.body}
-            onChange={(event) => change({ body: event.target.value })}
-            error={fields.body}
-          />
+          <LazyEditor id="body" label="Nội dung" api={api} value={draft.body} error={fields.body} onChange={(body) => change({ body })} onBusy={setUploading} />
           <Sources sources={draft.sources} fields={fields} onChange={(sources) => change({ sources })} />
         </>
       )}
@@ -166,33 +155,17 @@ function Checks({ article }: { article: ManagedArticle }) {
 function ImagePicker({ api, draft, onChange }: { api: AdminApi; draft: Draft; onChange(image: string | undefined): void }) {
   const [description, setDescription] = useState("");
   const available = useQuery({ queryKey: ideasKey, queryFn: api.ideas }).data?.available ?? false;
-  const options = { onSuccess: ({ image }: { image: string }) => onChange(image) };
-  const upload = useMutation({ mutationFn: async (file: File) => api.uploadImage(await prepareImage(file)), ...options });
-  const draw = useMutation({ mutationFn: () => api.drawImage(description), ...options });
-  const busy = upload.isPending || draw.isPending;
-  const error = upload.error ?? draw.error;
-  const choose = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    draw.reset();
-    upload.mutate(file);
-  };
+  const draw = useMutation({ mutationFn: () => api.drawImage(description), onSuccess: ({ image }) => onChange(image) });
   return (
     <fieldset className="grid gap-3">
-      <legend className="mb-1 font-bold">Ảnh minh hoạ</legend>
+      <legend className="mb-1 font-bold">Ảnh đầu bài</legend>
       <ArticleCover article={draft} sizes="(min-width: 640px) 24rem, 100vw" className="rounded-lg sm:max-w-sm" />
-      <div className="flex flex-wrap items-center gap-3">
-        <label className={`${button.outline} cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-forest`}>
-          Chọn ảnh từ máy
-          <input type="file" accept="image/*" disabled={busy} onChange={choose} className="sr-only" />
-        </label>
-        {draft.image && (
-          <button type="button" disabled={busy} onClick={() => onChange(undefined)} className="min-h-12 px-3 text-danger underline underline-offset-4">
-            Bỏ ảnh
-          </button>
-        )}
-      </div>
+      {draft.image && (
+        <button type="button" onClick={() => onChange(undefined)} className="min-h-11 justify-self-start text-danger underline underline-offset-4">
+          Bỏ ảnh
+        </button>
+      )}
+      <ImageAdder id="cover-link" api={api} shape="cover" onAdd={([image]) => onChange(image)} />
       {available && (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="flex-1">
@@ -201,23 +174,15 @@ function ImagePicker({ api, draft, onChange }: { api: AdminApi; draft: Draft; on
             </label>
             <input id="picture" value={description} maxLength={600} onChange={(event) => setDescription(event.target.value)} placeholder="a bowl of lotus seed soup" className="h-12 w-full rounded-md border border-line bg-white px-4" />
           </div>
-          <button
-            type="button"
-            disabled={busy || description.trim().length < 3}
-            onClick={() => {
-              upload.reset();
-              draw.mutate();
-            }}
-            className={button.outline}
-          >
+          <button type="button" disabled={draw.isPending || description.trim().length < 3} onClick={() => draw.mutate()} className={button.outline}>
             Vẽ ảnh
           </button>
         </div>
       )}
-      {busy && <p role="status">{draw.isPending ? "AI đang vẽ, thường mất vài giây." : "Đang tải ảnh lên."}</p>}
-      {error && (
+      {draw.isPending && <p role="status">AI đang vẽ, có thể mất tới một phút.</p>}
+      {draw.isError && (
         <p role="alert" className="text-danger">
-          {error.message}
+          {draw.error.message}
         </p>
       )}
     </fieldset>

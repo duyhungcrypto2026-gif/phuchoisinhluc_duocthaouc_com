@@ -1,4 +1,4 @@
-import type { Category, Product, ProductPage, ProductPatch, ProductSort, ProductSummary, Tag } from "../../../../shared/contracts";
+import type { Category, Product, ProductInput, ProductPage, ProductPatch, ProductSort, ProductSummary, Tag } from "../../../../shared/contracts";
 import type { Database, SqlValue } from "../../../kernel/database";
 import { foldText } from "../../../../shared/text";
 import type { CatalogRepository, ProductFilter } from "../application/ports";
@@ -84,6 +84,35 @@ export class SqlCatalogRepository implements CatalogRepository {
   async findProduct(slug: string): Promise<Product | null> {
     const [row] = await this.db.all<ProductRow & { description: string }>(`SELECT ${SUMMARY_COLUMNS}, p.description FROM products p WHERE p.slug = ?`, [slug]);
     return row ? { ...toSummary(row), description: row.description } : null;
+  }
+
+  listAllTags() {
+    return this.db.all<Tag>("SELECT slug, name FROM tags ORDER BY position");
+  }
+
+  async saveProduct(slug: string, input: ProductInput) {
+    const [category] = input.categorySlug ? await this.db.all<{ name: string }>("SELECT name FROM categories WHERE slug = ?", [input.categorySlug]) : [];
+    await this.db.batch([
+      {
+        sql: `INSERT INTO products (slug, name, price, images, summary, description, category_slug, search_text, is_featured, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT (slug) DO UPDATE SET name = excluded.name, price = excluded.price, images = excluded.images, summary = excluded.summary, description = excluded.description,
+          category_slug = excluded.category_slug, search_text = excluded.search_text, is_featured = excluded.is_featured, is_active = excluded.is_active`,
+        params: [slug, input.name, input.price, JSON.stringify(input.images), input.summary, input.description, input.categorySlug, foldText(`${input.name} ${category?.name ?? ""}`), Number(input.featured), Number(input.active)],
+      },
+      { sql: "DELETE FROM product_tags WHERE product_slug = ?", params: [slug] },
+      ...[...new Set(input.tagSlugs)].map((tag) => ({ sql: "INSERT INTO product_tags (product_slug, tag_slug) VALUES (?, ?)", params: [slug, tag] })),
+    ]);
+  }
+
+  async removeProduct(slug: string) {
+    await this.db.batch([
+      { sql: "DELETE FROM product_tags WHERE product_slug = ?", params: [slug] },
+      { sql: "DELETE FROM products WHERE slug = ?", params: [slug] },
+    ]);
+  }
+
+  async imageReferences() {
+    return (await this.db.all<{ content: string }>("SELECT images || ' ' || description AS content FROM products")).map((row) => row.content);
   }
 
   async updateProduct(slug: string, patch: ProductPatch) {

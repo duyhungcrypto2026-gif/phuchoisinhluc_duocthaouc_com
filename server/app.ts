@@ -7,11 +7,13 @@ import { adminAuth, adminSession } from "./http/admin-auth";
 import { legacyRedirects } from "./http/legacy-redirects";
 import { loadInitialData } from "./http/initial-data";
 import { renderHead, renderSitemap, resolveMeta } from "./http/seo";
-import type { Ai } from "./kernel/ai";
+import type { AiProvider } from "./kernel/ai";
 import type { Database } from "./kernel/database";
 import { AppError, type ErrorCode } from "./kernel/errors";
+import { createAiModule } from "./modules/ai";
 import { createArticlesModule } from "./modules/articles";
 import { createCatalogModule } from "./modules/catalog";
+import { createMediaModule } from "./modules/media";
 import { createOrdersModule } from "./modules/orders";
 import { createStoresModule } from "./modules/stores";
 
@@ -20,7 +22,8 @@ export type Platform = {
   adminToken?: string;
   /** Mã SHA-256 của email quản trị; bỏ trống thì dùng giá trị trong admin-auth.ts. */
   adminEmailSha256?: string;
-  ai?: Ai;
+  /** AI có sẵn ở nơi chạy, không cần khoá API. */
+  ai?: AiProvider;
   loadTemplate(url: URL): Promise<string>;
   allowAttempt?(clientKey: string): Promise<boolean>;
   clientKey(request: Request): string;
@@ -30,8 +33,10 @@ export type Platform = {
 /** Trang chỉ dùng khi bán trực tiếp. Lúc tắt bán hàng thì đưa khách về danh sách nơi bán. */
 const SHOP_PAGES = ["/gio-hang", "/dat-hang", "/dat-hang/hoan-tat", "/tra-cuu-don", "/huong-dan-mua-hang"];
 
-const IMAGE_UPLOAD_PATH = "/api/admin/article-images";
+const IMAGE_UPLOAD_PATH = "/api/admin/media";
 const MAX_IMAGE_BYTES = 1_500_000;
+/** Bài dài có bảng và định dạng có thể tới vài trăm KB. */
+const MAX_ADMIN_BYTES = 700_000;
 const MAX_BODY_BYTES = 128 * 1024;
 const limitBody = (maxSize: number) => bodyLimit({ maxSize, onError: () => { throw new AppError("invalid", "Dữ liệu gửi lên quá lớn."); } });
 
@@ -45,9 +50,17 @@ const STATUS: Record<ErrorCode, 400 | 401 | 404 | 409 | 429 | 503> = {
   unavailable: 503,
 };
 
-/** Việc chạy theo lịch của nơi triển khai: viết một bài nháp từ hàng chờ. */
-export async function runSchedule({ db, ai }: Pick<Platform, "db" | "ai">) {
-  await createArticlesModule(db, ai).writer.writeOnSchedule();
+function createContentModules({ db, ai, adminToken }: Pick<Platform, "db" | "ai" | "adminToken">, shop: boolean) {
+  const media = createMediaModule(db);
+  const aiModels = createAiModule(db, adminToken, ai);
+  return { media, aiModels, catalog: createCatalogModule(db, shop), articles: createArticlesModule(db, media.service, () => aiModels.service.connect()) };
+}
+
+/** Việc chạy theo lịch của nơi triển khai: viết bài từ hàng chờ, rồi dọn ảnh không còn dùng. */
+export async function runSchedule(platform: Pick<Platform, "db" | "ai" | "adminToken">) {
+  const { media, catalog, articles } = createContentModules(platform, SHOP_ENABLED);
+  await articles.writer.writeOnSchedule();
+  await media.service.removeUnused([...(await articles.service.imageReferences()), ...(await catalog.service.imageReferences())]);
 }
 
 export function createApp(platform: Platform, { shop = SHOP_ENABLED } = {}) {
@@ -57,21 +70,21 @@ export function createApp(platform: Platform, { shop = SHOP_ENABLED } = {}) {
     await next();
   };
 
-  const catalog = createCatalogModule(platform.db, shop);
-  const articles = createArticlesModule(platform.db, platform.ai);
+  const { media, aiModels, catalog, articles } = createContentModules(platform, shop);
   const orders = createOrdersModule(platform.db, catalog.service, limitAttempts);
   const stores = createStoresModule(platform.db);
   const pages = { catalog: catalog.service, articles: articles.service, stores: stores.service, shop };
 
-  const admin = new Hono().use(adminAuth(platform.adminToken)).route("/", catalog.adminRoutes).route("/", orders.adminRoutes).route("/", stores.adminRoutes).route("/", articles.adminRoutes);
+  const admin = new Hono().use(adminAuth(platform.adminToken)).route("/", catalog.adminRoutes).route("/", orders.adminRoutes).route("/", stores.adminRoutes).route("/", articles.adminRoutes).route("/", media.adminRoutes).route("/", aiModels.adminRoutes);
   const api = new Hono()
-    .use((c, next) => (c.req.path === IMAGE_UPLOAD_PATH ? limitBody(MAX_IMAGE_BYTES) : limitBody(MAX_BODY_BYTES))(c, next))
+    .use((c, next) => limitBody(c.req.path === IMAGE_UPLOAD_PATH ? MAX_IMAGE_BYTES : c.req.path.startsWith("/api/admin/") ? MAX_ADMIN_BYTES : MAX_BODY_BYTES)(c, next))
     .get("/health", async (c) => {
       await platform.db.all("SELECT 1");
       return c.json({ status: "ok" });
     })
     .route("/", catalog.routes)
     .route("/", shop ? orders.routes : new Hono())
+    .route("/", media.routes)
     .route("/", articles.routes)
     .route("/", stores.routes)
     .use("/admin/session", limitAttempts)

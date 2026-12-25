@@ -1,4 +1,5 @@
-import type { Article, ArticleIdea, ArticleIdeaInput, ArticleImageUpload, ArticleStatus } from "../../../../shared/contracts";
+import type { Article, ArticleIdea, ArticleIdeaInput, ArticleStatus, WritingSettings } from "../../../../shared/contracts";
+import type { ImageFile } from "../../../kernel/image";
 
 /** legacySlugs là các bài trên trang WordPress cũ mà bài này thay thế. */
 export type StoredArticle = Omit<Article, "minutes" | "aiWritten"> & { legacySlugs: string[] };
@@ -14,8 +15,6 @@ export interface ArticleRepository {
   findSaved(slug: string): Promise<SavedArticle | null>;
   save(article: SavedArticle): Promise<void>;
   remove(slug: string): Promise<void>;
-  addImage(id: string, image: ArticleImageUpload): Promise<void>;
-  findImage(id: string): Promise<ArticleImageUpload | null>;
 }
 
 export interface IdeaRepository {
@@ -25,8 +24,13 @@ export interface IdeaRepository {
   claim(id?: string): Promise<ArticleIdea | null>;
   fail(id: string, error: string): Promise<void>;
   remove(id: string): Promise<void>;
-  isAutomatic(): Promise<boolean>;
-  setAutomatic(value: boolean): Promise<void>;
+  getSettings(): Promise<WritingSettings>;
+  saveSettings(settings: WritingSettings): Promise<void>;
+}
+
+/** Kho ảnh chung của trang. Trả về đường dẫn của ảnh. */
+export interface ImageStore {
+  add(image: ImageFile, options: { byAi: boolean }): Promise<string>;
 }
 
 export type Source = { name: string; url: string; text: string };

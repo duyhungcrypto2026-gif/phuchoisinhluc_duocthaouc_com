@@ -1,5 +1,6 @@
 import type { Ai } from "../../kernel/ai";
 import type { Database } from "../../kernel/database";
+import type { ImageStore } from "./application/ports";
 import { ArticleEditor } from "./application/article-editor";
 import { ArticleService } from "./application/article-service";
 import { ArticleWriter } from "./application/article-writer";
@@ -10,10 +11,10 @@ import { WebSourceReader } from "./infrastructure/web-source-reader";
 
 export type { ArticleService };
 
-export function createArticlesModule(db: Database, ai?: Ai) {
+export function createArticlesModule(db: Database, images: ImageStore, connectAi: () => Promise<Ai | undefined>) {
   const repository = new SqlArticleRepository(db);
   const service = new ArticleService(repository);
   const editor = new ArticleEditor(repository);
-  const writer = new ArticleWriter(new SqlIdeaRepository(db), editor, new WebSourceReader(), ai);
+  const writer = new ArticleWriter(new SqlIdeaRepository(db), editor, new WebSourceReader(), images, connectAi);
   return { service, writer, routes: articleRoutes(service), adminRoutes: articleAdminRoutes(editor, writer) };
 }

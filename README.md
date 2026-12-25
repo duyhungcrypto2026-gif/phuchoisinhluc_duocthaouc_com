@@ -55,25 +55,62 @@ Repo công khai nên email quản trị được lưu dưới dạng mã SHA-256
 printf '%s' 'email-moi@example.com' | sha256sum
 ```
 
+## Quản lý sản phẩm
+
+Tab **Sản phẩm** trong `/admin`: bấm **Thêm sản phẩm**, hoặc bấm vào một sản phẩm để sửa hay xoá. Xoá là vĩnh viễn; muốn tạm ngưng thì bỏ chọn **Hiện cho khách xem**.
+
+- Ảnh: chọn nhiều ảnh từ máy, hoặc dán link ảnh trên mạng hay link chia sẻ Google Drive (chế độ *Bất kỳ ai có đường liên kết*). Trình duyệt thu nhỏ ảnh trước khi lưu. Ảnh nằm trong D1; ảnh không còn dùng được dọn sau một tuần.
+- Đổi tên không đổi đường dẫn của sản phẩm, để link cũ không hỏng.
+
+## Trình soạn thảo
+
+Bài viết và mô tả sản phẩm dùng chung một trình soạn thảo: tiêu đề, cỡ chữ, màu, căn lề, danh sách, link, ảnh, bảng, biểu đồ, hoàn tác. Dán được từ Google Docs và Word, ảnh kèm theo được chép về trang. Màu và cỡ chữ ngoài bảng có sẵn sẽ bị bỏ để trang giữ một kiểu chữ thống nhất.
+
 ## Hệ thống tự viết bài
 
-Tab **Tự viết bài** trong `/admin` giữ hàng chờ chủ đề. Vào 6 giờ sáng thứ Hai và thứ Năm (`triggers` trong `wrangler.json`, tính theo giờ UTC), hệ thống lấy một chủ đề, đọc nguồn y tế tin cậy, viết bài, tự kiểm tra, vẽ ảnh rồi lưu **nháp**. Bài chỉ hiện với khách sau khi người quản trị bấm **Đăng bài**. Hệ thống tạm nghỉ khi còn 6 bài AI chưa duyệt.
+Tab **Tự viết bài** giữ hàng chờ chủ đề và cài đặt. Vào 6 giờ sáng thứ Hai và thứ Năm (`triggers` trong `wrangler.json`, tính theo giờ UTC), hệ thống lấy chủ đề, đọc nguồn y tế tin cậy, viết bài, tự kiểm tra, rồi thêm ảnh và biểu đồ. Hệ thống tạm nghỉ khi còn 6 bài AI chưa duyệt.
 
-- Chạy bằng Workers AI của Cloudflare, không cần khoá API. Mỗi ngày có 10.000 neuron miễn phí. Gói miễn phí hết lượt thì báo lỗi, không tính tiền; gói trả phí tính 0,011 USD cho mỗi 1.000 neuron vượt mức.
-- Đổi mô hình: `server/platform/cloudflare/workers-ai.ts`. Đổi cách viết: `server/modules/articles/application/prompts.ts`. Danh sách nguồn: `web-source-reader.ts`.
-- Chạy trên máy hoặc AI Studio không có AI. Các phần khác vẫn dùng được.
+| Cài đặt | Giá trị | Mặc định |
+| --- | --- | --- |
+| Số bài mỗi lần chạy | 1 đến 3 | 1 |
+| Ảnh tối đa mỗi bài, tính cả ảnh đầu bài | 0 đến 5 | 2 |
+| Biểu đồ tối đa mỗi bài | 0 đến 3 | 1 |
+| Kiểm duyệt | Duyệt tay, Tự động đăng | Duyệt tay |
+
+**Tự động đăng** chỉ đăng bài đạt mọi kiểm tra trong `domain/content-rules.ts` và có mọi con số khớp với nguồn. Bài chưa đạt vẫn là bản nháp. Máy không bắt được mọi lỗi về ý, nên hãy đọc lại các bài đã đăng.
+
+Đổi cách viết: `server/modules/articles/application/prompts.ts`. Danh sách nguồn: `web-source-reader.ts`.
+
+## Cấu hình model AI
+
+Mọi thứ làm trong tab **Model AI**, không cần sửa mã:
+
+1. Mặc định là Workers AI của Cloudflare, không cần khoá. Mỗi ngày có 10.000 neuron miễn phí. Gói miễn phí hết lượt thì báo lỗi, không tính tiền; gói trả phí tính 0,011 USD cho mỗi 1.000 neuron vượt mức.
+2. Muốn dùng nơi khác thì tạo khoá API, dán vào phần **Khoá API** và bấm **Lưu khoá**.
+3. Chọn nhà cung cấp và model cho phần viết và phần vẽ, bấm **Chạy thử**, rồi **Lưu lựa chọn**.
+
+| Nhà cung cấp | Viết | Vẽ | Nơi tạo khoá |
+| --- | --- | --- | --- |
+| Cloudflare Workers AI | Có | Có | Không cần khoá |
+| Google Gemini | Có | Có | https://aistudio.google.com/apikey |
+| OpenAI | Có | Có | https://platform.openai.com/api-keys |
+| Anthropic Claude | Có | Không | https://platform.claude.com/settings/keys |
+
+Khoá được mã hoá bằng `ADMIN_TOKEN` trước khi lưu vào D1, không bao giờ gửi lại trình duyệt. Đổi `ADMIN_TOKEN` thì phải nhập lại các khoá. Không ghi khoá vào mã, vì repo công khai.
+
+Bản chạy trên máy hoặc AI Studio không có Workers AI, nhưng dùng được ba nhà cung cấp còn lại khi đã nhập khoá.
 
 ## Sửa ở đâu
 
 - Nơi bán: tab **Nơi bán** trong `/admin`. Danh sách ban đầu nằm trong `migrations/0006_stores.sql`, lấy từ trang liên hệ cũ
 - Video: `shared/videos.ts`, ảnh bìa trong `public/images/videos/`
-- Bật lại bán hàng trực tiếp (giá, giỏ hàng, đặt hàng, tra cứu đơn): đổi `SHOP_ENABLED` thành `true` trong `shared/site.ts`. Trước khi bật, điền `seller` và `policies` trong cùng tệp
+- Bật lại bán hàng trực tiếp (giá, giỏ hàng, đặt hàng, tra cứu đơn): đổi `SHOP_ENABLED` thành `true` trong `shared/site.ts`. Trước khi bật, điền `seller` và `policies` trong cùng tệp, và nhập giá cho các sản phẩm thêm sau này vì giá của chúng đang là 0
 - Hotline, link, tiêu đề, ảnh đầu trang chủ: `shared/site.ts`
 - Bài viết: tab **Bài viết** trong `/admin`. Bài gốc nằm trong `server/modules/articles/infrastructure/content/`; bản sửa trong trang quản trị được dùng thay bài gốc cho tới khi bấm **Trở về bài gốc**
 - Hình minh hoạ bài viết: vẽ bằng mã trong `scripts/illustrations/scenes.mjs`, tạo lại bằng `render.mjs` cùng thư mục
 - Màu và phông chữ: phần `@theme` trong `src/index.css`
-- Ẩn/hiện và sản phẩm nổi bật (xếp lên đầu): trang `/admin`
-- Danh mục và sản phẩm mới: thêm tệp SQL mới trong `migrations/`
+- Sản phẩm: tab **Sản phẩm** trong `/admin`
+- Danh mục và nhãn mới: thêm tệp SQL mới trong `migrations/`
 - Lấy sản phẩm từ trang WordPress cũ: `npm run import:products` tạo một migration mới. Sản phẩm đã có chỉ được cập nhật giá theo trang cũ, ghi đè giá đã sửa trong trang quản trị. Sản phẩm mới được nhập ở trạng thái ẩn; hãy viết lại mô tả theo `AGENTS.md` rồi mới bật bán.
 
 Cấu trúc mã và cách thêm module: [docs/kien-truc.md](docs/kien-truc.md).

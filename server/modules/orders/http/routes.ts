@@ -1,5 +1,5 @@
 import { Hono, type MiddlewareHandler } from "hono";
-import { z } from "zod";
+import { z } from "../../../../shared/zod";
 import { createOrderSchema, orderLookupSchema, orderStatusSchema } from "../../../../shared/contracts";
 import { parse, readJson } from "../../../http/validation";
 import type { OrderService } from "../application/order-service";

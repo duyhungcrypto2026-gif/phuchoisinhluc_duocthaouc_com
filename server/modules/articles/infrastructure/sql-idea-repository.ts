@@ -1,9 +1,11 @@
-import type { ArticleIdea, ArticleIdeaInput, ArticleTopic } from "../../../../shared/contracts";
+import { writingSettingsSchema, type ArticleIdea, type ArticleIdeaInput, type ArticleTopic, type WritingSettings } from "../../../../shared/contracts";
 import type { Database } from "../../../kernel/database";
 import type { IdeaRepository } from "../application/ports";
 
 type Row = { id: string; topic: ArticleTopic; title: string; search_term: string; source_urls: string; status: ArticleIdea["status"]; error: string };
 
+const SETTINGS = "writing";
+const DEFAULT_SETTINGS: WritingSettings = { automatic: true, articlesPerRun: 1, publishMode: "manual", imagesPerArticle: 2, chartsPerArticle: 1 };
 const COLUMNS = "id, topic, title, search_term, source_urls, status, error";
 /** Quá thời gian này thì coi như lượt viết trước đã hỏng giữa chừng. */
 const STUCK_MS = 15 * 60_000;
@@ -42,12 +44,15 @@ export class SqlIdeaRepository implements IdeaRepository {
     await this.db.batch([{ sql: "DELETE FROM article_ideas WHERE id = ?", params: [id] }]);
   }
 
-  async isAutomatic() {
-    const [row] = await this.db.all<{ value: string }>("SELECT value FROM article_settings WHERE key = 'auto_write'");
-    return row?.value === "1";
+  async getSettings() {
+    const rows = await this.db.all<{ key: string; value: string }>("SELECT key, value FROM article_settings");
+    const values = new Map(rows.map(({ key, value }) => [key, value]));
+    const saved = writingSettingsSchema.safeParse(JSON.parse(values.get(SETTINGS) ?? "null"));
+    // auto_write là công tắc của bản trước, khi chưa có các lựa chọn khác.
+    return saved.success ? saved.data : { ...DEFAULT_SETTINGS, automatic: values.get("auto_write") === "1" };
   }
 
-  async setAutomatic(value: boolean) {
-    await this.db.batch([{ sql: "INSERT OR REPLACE INTO article_settings (key, value) VALUES ('auto_write', ?)", params: [value ? "1" : "0"] }]);
+  async saveSettings(settings: WritingSettings) {
+    await this.db.batch([{ sql: "INSERT OR REPLACE INTO article_settings (key, value) VALUES (?, ?)", params: [SETTINGS, JSON.stringify(settings)] }]);
   }
 }

@@ -113,3 +113,58 @@
     display: none;
   }
 }
+
+/* Vùng gõ của trình soạn thảo, nhìn giống src/shared/ui/RichText.tsx. */
+.rich-editor {
+  > * + * {
+    @apply mt-4;
+  }
+  h2 {
+    @apply pt-4 text-2xl leading-snug;
+  }
+  h3 {
+    @apply pt-2 text-xl leading-snug;
+  }
+  ul {
+    @apply list-disc space-y-1 pl-5;
+  }
+  ol {
+    @apply list-decimal space-y-1 pl-6;
+  }
+  [data-infographic] ul,
+  .react-renderer ul,
+  .react-renderer ol {
+    @apply list-none pl-0;
+  }
+  blockquote {
+    @apply space-y-3 rounded-lg bg-mist px-5 py-4;
+  }
+  a {
+    @apply text-forest underline underline-offset-4;
+  }
+  hr {
+    @apply border-line;
+  }
+  img {
+    @apply mx-auto max-w-full rounded-lg;
+  }
+  img.ProseMirror-selectednode {
+    @apply outline-2 outline-offset-2 outline-forest;
+  }
+  .tableWrapper {
+    @apply overflow-x-auto;
+  }
+  table {
+    @apply w-full border-collapse text-base;
+  }
+  th,
+  td {
+    @apply min-w-28 border border-line px-3 py-2 text-left align-top;
+  }
+  th {
+    @apply bg-mist font-bold;
+  }
+  .selectedCell {
+    @apply bg-[#e3eed0];
+  }
+}

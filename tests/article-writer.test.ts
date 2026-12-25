@@ -1,9 +1,10 @@
 import path from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { runSchedule } from "../server/app";
-import type { Ai, AiMessage } from "../server/kernel/ai";
+import type { AiMessage, AiProvider } from "../server/kernel/ai";
 import { openSqlite } from "../server/platform/node/sqlite-database";
-import type { ArticleQueue, ManagedArticle } from "../shared/contracts";
+import type { ArticleQueue, ManagedArticle, WritingSettings } from "../shared/contracts";
+import { toRichDoc } from "../shared/rich-text";
 import { adminHeaders, createTestApp, json } from "./helpers";
 
 const paragraph = "Gừng tươi hợp với nhiều món canh và trà trong bữa cơm gia đình. ".repeat(14);
@@ -25,12 +26,13 @@ const respond = async (url: string) => (url.includes("wsearch") ? new Response(s
 /** Trả lần lượt từng câu; câu cuối được dùng lại. */
 function fakeAi(...answers: string[]) {
   const calls: AiMessage[][] = [];
-  const ai: Ai = {
-    write: async (messages) => {
+  const ai: AiProvider = {
+    listModels: async () => [],
+    write: async (_, messages) => {
       calls.push(messages);
       return answers.length > 1 ? answers.shift()! : answers[0]!;
     },
-    draw: async () => Buffer.from("tranh").toString("base64"),
+    draw: async () => ({ type: "image/jpeg", data: Buffer.from("tranh").toString("base64") }),
   };
   return { ai, calls };
 }
@@ -38,6 +40,9 @@ const newDb = () => openSqlite(":memory:", path.resolve("migrations"));
 type App = ReturnType<typeof createTestApp>;
 const get = async <Result>(app: App, route: string) => (await (await app.request(`/api/admin${route}`, { headers: adminHeaders })).json()) as Result;
 const post = (app: App, route: string, data: unknown = {}) => app.request(`/api/admin${route}`, json(data, adminHeaders));
+const configure = (app: App, change: Partial<WritingSettings>) =>
+  app.request("/api/admin/article-ideas/settings", json({ automatic: true, articlesPerRun: 1, publishMode: "manual", imagesPerArticle: 2, chartsPerArticle: 1, ...change }, adminHeaders, "PUT"));
+const types = (article: ManagedArticle) => toRichDoc(article.body).content.map((node) => node.type);
 const drafts = async (app: App) => (await get<ManagedArticle[]>(app, "/articles")).filter((article) => article.status === "draft");
 
 const fetchMock = vi.fn(respond);
@@ -54,9 +59,11 @@ test("viết một chủ đề thành bài nháp có nguồn, ảnh và lời nh
   expect(response.status).toBe(201);
   const article = (await response.json()) as ManagedArticle;
   expect(article).toMatchObject({ title: "Gừng trong bếp nhà bạn", status: "draft", aiWritten: true, issues: [], sources: [{ name: "Ginger | NCCIH", url: "https://www.nccih.nih.gov/health/ginger" }] });
-  expect(article.body).toContain("## Lưu ý\n\n- Hỏi bác sĩ khi đang uống thuốc.\n- Dùng");
+  const [, heading, list] = toRichDoc(article.body).content;
+  expect(heading).toEqual({ type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Lưu ý" }] });
+  expect(list).toMatchObject({ type: "bulletList", content: [{ type: "listItem" }, { type: "listItem" }] });
   expect(article.notes.join(" ")).toMatch(/không thấy trong nguồn.*4/);
-  expect(article.image).toMatch(/^\/api\/articles\/images\/ai-/);
+  expect(article.image).toMatch(/^\/api\/media\/ai-/);
   expect((await app.request(article.image!)).headers.get("content-type")).toBe("image/jpeg");
   expect(calls[0]![1]!.content).toContain("Ginger is a plant");
   expect(calls[0]![1]!.content).not.toContain("bad()");
@@ -128,7 +135,7 @@ test("tắt tự viết thì lịch không làm gì", async () => {
   const db = newDb();
   const { ai, calls } = fakeAi(answer());
   const app = createTestApp({ db, ai });
-  await app.request("/api/admin/article-ideas", json({ automatic: false }, adminHeaders, "PATCH"));
+  await configure(app, { automatic: false });
   await runSchedule({ db, ai });
   expect(calls).toHaveLength(0);
 });
@@ -138,4 +145,57 @@ test("nơi không có AI vẫn chạy, chỉ báo là chưa dùng được", asy
   expect((await get<ArticleQueue>(app, "/article-ideas")).available).toBe(false);
   expect((await post(app, "/article-ideas/goi-y-01/write")).status).toBe(503);
   await expect(runSchedule({ db: newDb() })).resolves.toBeUndefined();
+});
+
+const chart = (title: string, value: number) => `[[BIỂU ĐỒ: cột | ${title} | gam]]\n- Gừng | ${value}\n- Nghệ | ${value}\n[[HẾT]]`;
+/** Nguồn thử có số 30 (đúng), không có số 77 (bịa). */
+const illustrated = (value: number) => answer(`\n\n[[ẢNH: ginger tea | Trà gừng]]\n\n[[ẢNH: ginger root | Củ gừng]]\n\n${chart("Lượng dùng", value)}\n\n[[LẠ: bỏ dòng này]]\n\nĐoạn cuối.`).replace("\n* Dùng không quá 4 gam mỗi ngày.", "");
+const withNumbers = async (url: string) => new Response((await (await respond(url)).text()).replace("cooking", "cooking, 30 g"), { headers: { "content-type": "text/html" } });
+
+test("ảnh và biểu đồ nằm đúng chỗ, không vượt số đã cài đặt", async () => {
+  fetchMock.mockImplementation(withNumbers);
+  const app = createTestApp({ ai: fakeAi(illustrated(30)).ai });
+  await configure(app, { imagesPerArticle: 2, chartsPerArticle: 1 });
+  const article = (await (await post(app, "/article-ideas/goi-y-01/write")).json()) as ManagedArticle;
+  expect(types(article)).toEqual(["paragraph", "heading", "bulletList", "image", "infographic", "paragraph"]);
+  expect(article.body).not.toMatch(/\[\[|LẠ/);
+
+  const plain = createTestApp({ ai: fakeAi(illustrated(30)).ai });
+  await configure(plain, { imagesPerArticle: 0, chartsPerArticle: 0 });
+  const bare = (await (await post(plain, "/article-ideas/goi-y-01/write")).json()) as ManagedArticle;
+  expect(bare.image).toBeUndefined();
+  expect(types(bare)).toEqual(["paragraph", "heading", "bulletList", "paragraph"]);
+});
+
+test("bỏ biểu đồ có số không thấy trong nguồn", async () => {
+  const app = createTestApp({ ai: fakeAi(illustrated(77)).ai });
+  const article = (await (await post(app, "/article-ideas/goi-y-01/write")).json()) as ManagedArticle;
+  expect(types(article)).not.toContain("infographic");
+});
+
+test("mỗi lần chạy viết đúng số bài đã chọn, và mặc định không tự đăng", async () => {
+  const db = newDb();
+  const { ai } = fakeAi(illustrated(30));
+  const app = createTestApp({ db, ai });
+  await configure(app, { articlesPerRun: 3 });
+  await runSchedule({ db, ai });
+  expect(await drafts(app)).toHaveLength(3);
+  for (const change of [{ articlesPerRun: 4 }, { imagesPerArticle: 6 }, { chartsPerArticle: -1 }]) expect((await configure(app, change)).status).toBe(400);
+});
+
+test("tự động đăng chỉ áp dụng cho bài đạt mọi kiểm tra", async () => {
+  fetchMock.mockImplementation(withNumbers);
+  const publish = async (...answers: string[]) => {
+    const app = createTestApp({ ai: fakeAi(...answers).ai });
+    await configure(app, { publishMode: "auto" });
+    const article = (await (await post(app, "/article-ideas/goi-y-01/write")).json()) as ManagedArticle;
+    expect((await app.request(`/api/articles/${article.slug}`)).status).toBe(article.status === "published" ? 200 : 404);
+    return article;
+  };
+  expect(await publish(illustrated(30))).toMatchObject({ status: "published", aiWritten: true, notes: [] });
+  expect((await publish(answer("Đây là thần dược."))).status).toBe("draft");
+  const invented = await publish(answer("Khoảng 77 người đã thử."));
+  expect(invented.status).toBe("draft");
+  expect(invented.notes.join(" ")).toMatch(/không tự đăng.*77/);
+  expect((await publish(answer("Khoảng 77 người đã thử."), illustrated(30))).status).toBe("published");
 });

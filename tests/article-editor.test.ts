@@ -71,14 +71,3 @@ test("từ chối link nguồn và đường dẫn ảnh nguy hiểm", async () 
   expect((await send(app, "/articles", "POST", input({ sources: [{ name: "Xấu", url: "javascript:alert(1)" }] }))).status).toBe(400);
   expect((await send(app, "/articles", "POST", input({ image: "https://example.com/a.png" }))).status).toBe(400);
 });
-
-test("tải ảnh lên rồi xem lại đúng ảnh đó", async () => {
-  const app = createTestApp();
-  const data = Buffer.from("anh thu nghiem").toString("base64");
-  const { image } = (await (await send(app, "/article-images", "POST", { type: "image/webp", data })).json()) as { image: string };
-  const response = await app.request(image);
-  expect(response.headers.get("content-type")).toBe("image/webp");
-  expect(await response.text()).toBe("anh thu nghiem");
-  expect((await send(app, "/article-images", "POST", { type: "image/svg+xml", data })).status).toBe(400);
-  expect((await send(app, "/article-images", "POST", { type: "image/webp", data: "A".repeat(1_600_000) })).status).toBe(400);
-});

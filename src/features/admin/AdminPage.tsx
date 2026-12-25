@@ -5,6 +5,7 @@ import { adminApi, signIn } from "../../shared/api";
 import { button } from "../../shared/ui/button";
 import { Field } from "../../shared/ui/Field";
 import { usePageTitle } from "../../shared/usePageTitle";
+import { AiPanel } from "./AiPanel";
 import { ArticlesPanel, articlesKey } from "./ArticlesPanel";
 import { IdeasPanel } from "./IdeasPanel";
 import { OrdersPanel, REFRESH_MS } from "./OrdersPanel";
@@ -12,8 +13,8 @@ import { ProductsPanel } from "./ProductsPanel";
 import { StoresPanel } from "./StoresPanel";
 
 const KEY = "phsl-admin-session";
-type Tab = "articles" | "ideas" | "stores" | "products" | "orders";
-const CONTENT_TABS: [Tab, string][] = [["articles", "Bài viết"], ["ideas", "Tự viết bài"], ["stores", "Nơi bán"], ["products", "Sản phẩm"]];
+type Tab = "articles" | "ideas" | "ai" | "stores" | "products" | "orders";
+const CONTENT_TABS: [Tab, string][] = [["articles", "Bài viết"], ["products", "Sản phẩm"], ["ideas", "Tự viết bài"], ["ai", "Model AI"], ["stores", "Nơi bán"]];
 const TABS: [Tab, string][] = SHOP_ENABLED ? [["orders", "Đơn hàng"], ...CONTENT_TABS] : [...CONTENT_TABS, ["orders", "Đơn hàng cũ"]];
 
 export function AdminPage() {
@@ -21,6 +22,7 @@ export function AdminPage() {
   const [token, setToken] = useState(() => localStorage.getItem(KEY));
   const [tab, setTab] = useState(TABS[0]![0]);
   const [article, setArticle] = useState<string | null>(null);
+  const [product, setProduct] = useState<string | null>(null);
   const api = useMemo(() => {
     const expire = () => {
       localStorage.removeItem(KEY);
@@ -57,7 +59,6 @@ export function AdminPage() {
     setToken(null);
   };
   const choose = (name: Tab) => {
-    setArticle(null);
     setTab(name);
   };
   return (
@@ -68,8 +69,8 @@ export function AdminPage() {
           Đăng xuất
         </button>
       </div>
-      {/* Đang soạn bài thì giấu các tab, để không chạm nhầm mà mất phần chưa lưu. */}
-      {article === null && (
+      {/* Đang soạn bài hay sản phẩm thì giấu các tab, để không chạm nhầm mà mất phần chưa lưu. */}
+      {article === null && product === null && (
         <div className="mt-4 flex gap-5 overflow-x-auto border-b border-line">
           {TABS.map(([name, label]) => (
             <button key={name} type="button" aria-pressed={tab === name} onClick={() => choose(name)} className={`min-h-12 shrink-0 border-b-2 ${tab === name ? "border-forest font-bold" : "border-transparent"}`}>
@@ -84,6 +85,7 @@ export function AdminPage() {
       {tab === "ideas" && (
         <IdeasPanel
           api={api}
+          onOpenAi={() => choose("ai")}
           onOpenArticle={(slug) => {
             setArticle(slug);
             setTab("articles");
@@ -91,7 +93,8 @@ export function AdminPage() {
         />
       )}
       {tab === "stores" && <StoresPanel api={api} />}
-      {tab === "products" && <ProductsPanel api={api} />}
+      {tab === "products" && <ProductsPanel api={api} opened={product} onOpen={setProduct} />}
+      {tab === "ai" && <AiPanel api={api} />}
       {tab === "orders" && <OrdersPanel api={api} />}
     </div>
   );

@@ -1,7 +1,6 @@
-import { z } from "zod";
 import { MAX_QUANTITY } from "./constants";
-
-z.config({ jitless: true });
+import { imagePathSchema, richTextSchema } from "./rich-text-schema";
+import { z } from "./zod";
 
 export const categorySchema = z.object({
   slug: z.string(),
@@ -62,6 +61,19 @@ export const productPatchSchema = z
   .partial()
   .refine((patch) => Object.keys(patch).length > 0, "Chưa có thay đổi nào.");
 export type ProductPatch = z.infer<typeof productPatchSchema>;
+
+export const productInputSchema = z.object({
+  name: z.string().trim().min(3, "Nhập tên sản phẩm.").max(200, "Tên quá dài."),
+  categorySlug: z.string().max(100).nullable(),
+  tagSlugs: z.array(z.string().max(100)).max(20),
+  images: z.array(imagePathSchema).max(10, "Tối đa 10 ảnh."),
+  summary: z.string().trim().max(600, "Tóm tắt tối đa 600 ký tự."),
+  description: richTextSchema,
+  price: z.number().int().min(0).max(1_000_000_000),
+  active: z.boolean(),
+  featured: z.boolean(),
+});
+export type ProductInput = z.infer<typeof productInputSchema>;
 
 const phoneSchema = z
   .string()
@@ -139,7 +151,7 @@ export type ArticleTopic = z.infer<typeof articleTopicSchema>;
 export type ArticleSummary = { slug: string; topic: ArticleTopic; title: string; summary: string; image?: string; minutes: number };
 export type Article = ArticleSummary & {
   updatedAt: string;
-  /** Đoạn văn cách nhau một dòng trống; hỗ trợ "## " tiêu đề, "- " danh sách và **in đậm**. */
+  /** Xem shared/rich-text.ts. */
   body: string;
   sources: { name: string; url: string }[];
   aiWritten: boolean;
@@ -152,11 +164,11 @@ export const articleInputSchema = z.object({
   topic: articleTopicSchema,
   title: z.string().trim().min(10, "Tiêu đề cần ít nhất 10 ký tự.").max(120, "Tiêu đề quá dài."),
   summary: z.string().trim().min(20, "Viết tóm tắt một đến hai câu.").max(300, "Tóm tắt tối đa 300 ký tự."),
-  body: z.string().trim().min(1, "Chưa có nội dung.").max(30_000, "Bài quá dài."),
+  body: richTextSchema.pipe(z.string().min(1, "Chưa có nội dung.")),
   sources: z
     .array(z.object({ name: z.string().trim().min(2, "Nhập tên nguồn.").max(200), url: z.url({ protocol: /^https?$/, error: "Link nguồn chưa đúng." }).max(500) }))
     .max(10, "Tối đa 10 nguồn."),
-  image: z.string().regex(/^\/(?:images|api\/articles\/images)\/[\w./-]+$/, "Ảnh chưa đúng.").optional(),
+  image: imagePathSchema.optional(),
   status: articleStatusSchema,
 });
 export type ArticleInput = z.infer<typeof articleInputSchema>;
@@ -164,11 +176,12 @@ export type ArticleInput = z.infer<typeof articleInputSchema>;
 /** Bài trong trang quản trị. builtIn: có sẵn trong mã. edited: đang dùng bản lưu trong cơ sở dữ liệu. */
 export type ManagedArticle = Omit<Article, "minutes"> & { status: ArticleStatus; notes: string[]; issues: string[]; builtIn: boolean; edited: boolean };
 
-export const articleImageUploadSchema = z.object({
+export const imageUploadSchema = z.object({
   type: z.enum(["image/webp", "image/jpeg", "image/png"]),
   data: z.string().max(1_400_000, "Ảnh quá lớn.").regex(/^[A-Za-z0-9+/]+={0,2}$/, "Ảnh chưa đúng."),
 });
-export type ArticleImageUpload = z.infer<typeof articleImageUploadSchema>;
+export type ImageUpload = z.infer<typeof imageUploadSchema>;
+export const imageLinkSchema = z.object({ url: z.url({ protocol: /^https$/, error: "Link ảnh cần bắt đầu bằng https://." }).max(2000) });
 export const illustrationRequestSchema = z.object({ description: z.string().trim().min(3, "Mô tả hình muốn vẽ.").max(600) });
 
 export const articleIdeaInputSchema = z.object({
@@ -179,9 +192,36 @@ export const articleIdeaInputSchema = z.object({
 });
 export type ArticleIdeaInput = z.infer<typeof articleIdeaInputSchema>;
 export type ArticleIdea = ArticleIdeaInput & { id: string; status: "waiting" | "writing" | "failed"; error: string };
-export const articleQueueSettingsSchema = z.object({ automatic: z.boolean() });
-/** available: nơi đang chạy có mô hình AI hay không. */
-export type ArticleQueue = { ideas: ArticleIdea[]; automatic: boolean; available: boolean };
+
+/** manual: chờ người duyệt. auto: tự đăng khi bài đạt mọi kiểm tra tự động. */
+export const publishModeSchema = z.enum(["manual", "auto"]);
+export const writingSettingsSchema = z.object({
+  automatic: z.boolean(),
+  /** Số bài tối đa trong mỗi lần chạy theo lịch. */
+  articlesPerRun: z.number().int().min(1).max(3),
+  publishMode: publishModeSchema,
+  /** Tính cả ảnh đầu bài. 0 là không tạo ảnh. */
+  imagesPerArticle: z.number().int().min(0).max(5),
+  chartsPerArticle: z.number().int().min(0).max(3),
+});
+export type WritingSettings = z.infer<typeof writingSettingsSchema>;
+/** available: đã có mô hình AI để viết hay chưa. */
+export type ArticleQueue = { ideas: ArticleIdea[]; settings: WritingSettings; available: boolean };
+
+export const aiProviderSchema = z.enum(["cloudflare", "anthropic", "openai", "google"]);
+export type AiProviderId = z.infer<typeof aiProviderSchema>;
+export const aiTaskSchema = z.enum(["write", "draw"]);
+export type AiTask = z.infer<typeof aiTaskSchema>;
+const aiChoiceSchema = z.object({ provider: aiProviderSchema, model: z.string().trim().min(2, "Nhập tên model.").max(150).regex(/^[\w@./:-]+$/, "Tên model chưa đúng.") });
+export type AiChoice = z.infer<typeof aiChoiceSchema>;
+export const aiChoicesSchema = z.object({ write: aiChoiceSchema, draw: aiChoiceSchema });
+export type AiChoices = z.infer<typeof aiChoicesSchema>;
+export const aiKeySchema = z.object({ key: z.string().trim().min(10, "Khoá API quá ngắn.").max(500).regex(/^[\x21-\x7e]+$/, "Khoá API có ký tự lạ.") });
+/** keyEnding: bốn ký tự cuối của khoá, để nhận ra khoá nào đang dùng. Khoá đầy đủ không bao giờ được gửi về trình duyệt. */
+export type AiProviderStatus = { id: AiProviderId; ready: boolean; keyEnding: string | null };
+export type AiSettings = { choices: AiChoices; providers: AiProviderStatus[] };
+export type AiModel = { id: string; name: string };
+export type AiTestResult = { text?: string; image?: string };
 
 export const adminSignInSchema = z.object({ email: z.string().trim().min(1, "Nhập email.").max(200), password: z.string().min(1, "Nhập mật khẩu.").max(500) });
 export type AdminSignIn = z.infer<typeof adminSignInSchema>;

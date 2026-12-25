@@ -68,7 +68,7 @@ export function ArticlePage() {
           <Info className="mt-0.5 size-5 shrink-0 text-forest" aria-hidden />
           <span>
             {site.articleNotice}
-            {article.aiWritten && " Bài được viết với sự hỗ trợ của AI và do ban quản trị duyệt trước khi đăng."}
+            {article.aiWritten && " Bài được viết với sự hỗ trợ của AI, dựa trên các nguồn dưới đây."}
           </span>
         </p>
         <section className="mt-8 border-t border-line pt-6">
